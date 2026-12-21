@@ -1,5 +1,6 @@
 {
   "name": "wow-ui-designer",
+  "license": "MIT",
   "private": true,
   "version": "0.1.0",
   "description": "Drag-and-drop layouts for WoW addon windows, generating Lua; with an MCP server so an LLM can build and render layouts.",

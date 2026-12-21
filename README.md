@@ -161,3 +161,7 @@ The loop, over MCP:
 `GET /api/oracle` shows the questions waiting and the last answers. Tests:
 `lua5.1 addon/test/oracle_test.lua` runs the addon against a copy of the
 frame mock; the server's `test/oracle.test.ts` covers the rest.
+
+## License
+
+MIT, see `LICENSE`. The bundled font Marcellus is under the SIL Open Font License 1.1 (`packages/core/fonts/OFL.txt`). The Lua the designer generates belongs to whoever designed the layout.
