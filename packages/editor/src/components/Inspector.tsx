@@ -130,6 +130,13 @@ function WidgetPanel({ layout, w, commit }: { layout: Layout; w: Widget; commit:
               onCommit={(v) => commit([{ op: "setProps", id: w.id, props: { [p.name]: v } }])}
             />
           ))}
+          {(w.type === "Table" || w.type === "ScrollList") && (
+            <datalist id="sample-rows">
+              {["fill", "samples", "0", "1", "3"].map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          )}
           {w.type === "GameFrame" && (
             <datalist id="game-frame-names">
               {GAME_FRAME_NAMES.map((n) => (
@@ -282,6 +289,18 @@ export function PropRow({ spec, value, onCommit, list }: { spec: PropSpec; value
     }
     case "stringList":
       control = <StringListField label={spec.name} value={Array.isArray(v) ? v.map(String) : []} onCommit={onCommit} />;
+      break;
+    case "rows":
+      control = (
+        <TextField
+          label={spec.name}
+          value={v === undefined || v === null ? "" : String(v)}
+          list="sample-rows"
+          placeholder="fill"
+          validate={(x) => x === "" || x === "fill" || x === "samples" || /^\d+$/.test(x)}
+          onCommit={(x) => onCommit(x === "" ? null : /^\d+$/.test(x) ? Number(x) : x)}
+        />
+      );
       break;
     case "columns":
       control = <ColumnsField label={spec.name} value={Array.isArray(v) ? (v as ColumnValue[]) : []} kinds={COLUMN_KINDS} justify={JUSTIFY} onCommit={onCommit} />;

@@ -9,6 +9,7 @@ import { POINTS, anchorTarget, isIdentifier } from "./model.js";
 import { gameFrameOf, gameInfo } from "./gameInfo.js";
 import { tabSystemTakesTabs } from "./gameFrames.js";
 import { computeRectsDetailed } from "./rects.js";
+import { STATE_PROPS } from "./states.js";
 
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
@@ -30,6 +31,8 @@ function checkPropType(spec: PropSpec, v: unknown): string | null {
       return typeof v === "string" && isIdentifier(v) ? null : `a font object's name, like ${Object.keys(FONTS).slice(0, 3).join(", ")}`;
     case "columns":
       return checkColumns(v);
+    case "rows":
+      return (typeof v === "number" && Number.isFinite(v) && v >= 0) || v === "fill" || v === "samples" ? null : 'a number of rows (0 or more), "fill" or "samples"';
     case "stringList":
       return Array.isArray(v) && v.every((x) => typeof x === "string") ? null : "a list of texts";
   }
@@ -48,7 +51,8 @@ function checkColumns(v: unknown): string | null {
     if (keys.has(col.key)) return `a list of columns with different keys (${col.key} is there twice)`;
     keys.add(col.key);
     if (col.title !== undefined && typeof col.title !== "string") return `a list of columns (${at}'s title must be a text)`;
-    if (col.width !== undefined && !(typeof col.width === "number" && Number.isFinite(col.width) && col.width >= 0)) return `a list of columns (${at}'s width must be a number, 0 or more)`;
+    for (const k of ["width", "minWidth"])
+      if (col[k] !== undefined && !(typeof col[k] === "number" && Number.isFinite(col[k]) && (col[k] as number) >= 0)) return `a list of columns (${at}'s ${k} must be a number, 0 or more)`;
     if (col.justify !== undefined && !JUSTIFY_H.includes(String(col.justify))) return `a list of columns (${at}'s justify must be one of ${JUSTIFY_H.join(", ")})`;
     if (col.kind !== undefined && !COLUMN_KINDS.includes(String(col.kind))) return `a list of columns (${at}'s kind must be one of ${COLUMN_KINDS.join(", ")})`;
     if (col.sortable !== undefined && typeof col.sortable !== "boolean") return `a list of columns (${at}'s sortable must be true or false)`;
@@ -90,6 +94,7 @@ export function validate(layout: Layout): Issue[] {
   for (const [key, w] of Object.entries(layout.widgets)) {
     if (w.id !== key) err(`The widget stored as "${key}" says its id is "${w.id}".`, key);
     if (!isIdentifier(key)) err(`The id "${key}" must be a Lua identifier (letters, digits, _; not a keyword).`, key);
+    if ((key === "SetState" || key === "GetState") && (layout.states ?? []).length) err(`The id "${key}" is taken by f:${key} (the layout has states).`, key);
     const spec = CATALOG[w.type];
     if (!spec) {
       err(`Unknown widget type "${w.type}".`, key);
@@ -222,6 +227,12 @@ export function validate(layout: Layout): Issue[] {
       if (cols && cols.length === 0) warn("It has no columns.", key);
       const sc = w.props.sortColumn;
       if (typeof sc === "string" && sc !== "" && cols && !cols.some((c) => c && c.key === sc)) warn(`sortColumn "${sc}" isn't one of its column keys.`, key);
+      if (w.props.fit === "first" && cols && cols.length) {
+        const first = cols[0] as { width?: number; minWidth?: number };
+        if (!(Number(first.width) > 0) && !(Number(first.minWidth) > 0)) warn("With fit first, the first column needs a width or a minWidth (what it gives up width down to).", key);
+        const noWidth = cols.slice(1).filter((c) => c && !(Number(c.width) > 0) && !(Number((c as { minWidth?: number }).minWidth) > 0));
+        if (noWidth.length) warn(`With fit first, every column but the first needs a width (${noWidth.map((c) => c.key).join(", ")} has none).`, key);
+      }
       for (const k of ["rowHeight", "headerHeight"]) {
         const n = w.props[k];
         if (typeof n === "number" && (n < 0 || (k === "rowHeight" && n < 4))) err(`${k} must be ${k === "rowHeight" ? "4" : "0"} or more.`, key);
@@ -237,6 +248,53 @@ export function validate(layout: Layout): Issue[] {
       if (typeof lo === "number" && typeof hi === "number" && lo > hi) err("min is above max.", key);
     }
   }
+
+  // states
+  if (layout.states !== undefined) {
+    if (!Array.isArray(layout.states)) err("states must be a list of { name, show?, hide?, props? }.");
+    else {
+      const names = new Set<string>();
+      for (const st of layout.states) {
+        if (!st || typeof st.name !== "string" || st.name === "") {
+          err("Every state needs a name.");
+          continue;
+        }
+        const at = `State "${st.name}"`;
+        if (names.has(st.name)) err(`${at} is there twice.`);
+        names.add(st.name);
+        for (const k of ["show", "hide"] as const) {
+          const list = st[k];
+          if (list === undefined) continue;
+          if (!Array.isArray(list) || !list.every((x) => typeof x === "string")) {
+            err(`${at}: ${k} must be a list of widget ids.`);
+            continue;
+          }
+          for (const id of list) if (!layout.widgets[id]) err(`${at} ${k}s "${id}", which doesn't exist.`);
+          if (list.includes(layout.root)) warn(`${at} ${k}s the root; show and hide the window itself in your code.`);
+        }
+        for (const id of st.show ?? []) if ((st.hide ?? []).includes(id)) warn(`${at} both shows and hides "${id}" (it's hidden).`);
+        if (st.props !== undefined) {
+          if (!st.props || typeof st.props !== "object") err(`${at}: props must be { widgetId: { prop: value } }.`);
+          else
+            for (const [id, over] of Object.entries(st.props)) {
+              const w = layout.widgets[id];
+              if (!w) {
+                err(`${at} sets props of "${id}", which doesn't exist.`);
+                continue;
+              }
+              for (const [name, v] of Object.entries(over ?? {})) {
+                const ps = CATALOG[w.type]?.props.find((p) => p.name === name);
+                if (!ps) warn(`${at}: a ${w.type} has no property ${name}.`, id);
+                else if (!STATE_PROPS.includes(name)) warn(`${at}: f:SetState changes only ${STATE_PROPS.join(", ")}; ${name} is only drawn.`, id);
+                else if (checkPropType(ps, v)) err(`${at}: ${name} must be ${checkPropType(ps, v)}.`, id);
+              }
+            }
+        }
+      }
+    }
+  }
+  if (layout.startState !== undefined && !(layout.states ?? []).some((s) => s && s.name === layout.startState))
+    err(`startState "${layout.startState}" isn't one of the states.`);
 
   // anchors to unknown widgets, and cycles
   const { cycles, unknown } = computeRectsDetailed(layout);

@@ -237,6 +237,11 @@ function Methods:Enable() self.disabled = false end
 function Methods:Disable() self.disabled = true end
 function Methods:IsEnabled() return not self.disabled end
 function Methods:LockHighlight() self.lit = true end
+-- a button's text object (the templates make one; here it's made when asked)
+function Methods:GetFontString()
+  self.fontString = self.fontString or self:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  return self.fontString
+end
 function Methods:UnlockHighlight() self.lit = false end
 function Methods:SetChecked(on) self.checked = on and true or false end
 function Methods:GetChecked() return self.checked or false end

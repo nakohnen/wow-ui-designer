@@ -9,6 +9,7 @@ import {
   hitTest,
   newId,
   renderSVG,
+  applyState,
   type Layout,
   type Op,
   type Point,
@@ -109,6 +110,8 @@ export function Canvas() {
   const viewRef = useRef(view);
   viewRef.current = view;
   const [grid, setGrid] = useState(true);
+  // the layout state drawn (Layout.states), "" for the widgets' own props
+  const [stateName, setStateName] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [flashing, setFlashing] = useState<{ ids: string[]; key: number }>({ ids: [], key: 0 });
@@ -116,7 +119,11 @@ export function Canvas() {
   const drag = useRef<Drag | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
-  const shown = preview?.layout ?? layout;
+  const shown = useMemo(() => {
+    const l = preview?.layout ?? layout;
+    return l && stateName ? applyState(l, stateName) : l;
+  }, [preview, layout, stateName]);
+  const states = layout?.states ?? [];
   const rects = useMemo(() => safeRects(shown), [shown]);
   const baseRects = useMemo(() => safeRects(layout), [layout]);
   const svg = useMemo(() => safeSVG(shown), [shown]);
@@ -374,6 +381,19 @@ export function Canvas() {
         <label title="Snap to an 8 unit grid">
           <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} /> Grid
         </label>
+        {states.length > 0 && (
+          <label title="Draw the layout in one of its states (f:SetState in the game)">
+            State{" "}
+            <select aria-label="State" data-testid="state-picker" value={states.some((x) => x.name === stateName) ? stateName : ""} onChange={(e) => setStateName(e.target.value)}>
+              <option value="">(as laid out)</option>
+              {states.map((x) => (
+                <option key={x.name} value={x.name}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <span className="hint">Alt-drag: anchor to a point · Space-drag: pan · Ctrl+wheel: zoom</span>
       </div>
       <div

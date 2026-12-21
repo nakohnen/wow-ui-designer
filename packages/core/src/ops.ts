@@ -190,7 +190,16 @@ function applyInPlace(layout: Layout, op: Op): Op[] {
       });
       parent.children.splice(index, 1);
       for (const id of ids) delete layout.widgets[id];
-      return [...adds, ...reanchor];
+      // the states forget them (the inverse puts the states back as they were)
+      const undoStates: Op[] = [];
+      if ((layout.states ?? []).some((st) => ids.some((id) => st.show?.includes(id) || st.hide?.includes(id) || (st.props && id in st.props)))) {
+        undoStates.push({ op: "setLayout", set: { states: clone(layout.states!) } });
+        for (const st of layout.states!) {
+          for (const k of ["show", "hide"] as const) if (st[k]) st[k] = st[k]!.filter((x) => !going.has(x));
+          if (st.props) for (const id of ids) delete st.props[id];
+        }
+      }
+      return [...adds, ...reanchor, ...undoStates];
     }
 
     case "reparent": {
@@ -235,6 +244,14 @@ function applyInPlace(layout: Layout, op: Op): Op[] {
         x.children = x.children.map((c) => (c === from ? to : c));
         for (const a of x.anchors) if (a.relativeTo === from) a.relativeTo = to;
       }
+      for (const st of layout.states ?? []) {
+        for (const k of ["show", "hide"] as const) if (st[k]) st[k] = st[k]!.map((x) => (x === from ? to : x));
+        if (st.props && from in st.props) {
+          const props: Record<string, Record<string, unknown>> = {};
+          for (const [k, v] of Object.entries(st.props)) props[k === from ? to : k] = v;
+          st.props = props;
+        }
+      }
       return [{ op: "rename", id: to, to: from }];
     }
 
@@ -243,11 +260,13 @@ function applyInPlace(layout: Layout, op: Op): Op[] {
       const undo: Record<string, unknown> = {};
       const record = layout as unknown as Record<string, unknown>;
       for (const k of Object.keys(set)) {
-        if (!["name", "addon", "handlers", "screen"].includes(k)) fail(`setLayout can't set "${k}" (it sets name, addon, handlers, screen).`);
+        if (!["name", "addon", "handlers", "screen", "states", "startState"].includes(k))
+          fail(`setLayout can't set "${k}" (it sets name, addon, handlers, screen, states, startState).`);
       }
       if ("name" in set && !isIdentifier(set.name)) fail(`The layout name "${String(set.name)}" isn't a Lua identifier.`);
       if ("handlers" in set && set.handlers != null && !isIdentifier(set.handlers))
         fail(`The handlers table name "${String(set.handlers)}" isn't a Lua identifier.`);
+      if ("states" in set && set.states != null && !Array.isArray(set.states)) fail("states must be a list of { name, show?, hide?, props? }.");
       if ("screen" in set && set.screen != null) {
         const s = set.screen as { w: number; h: number };
         if (!(s.w > 0 && s.h > 0)) fail("The screen needs a width and a height above 0.");

@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { applyOps, newLayout } from "@wow-ui-designer/core";
+import { Canvas } from "../src/components/Canvas";
 import { Inspector } from "../src/components/Inspector";
 import { Palette } from "../src/components/Palette";
 import { renderWith, setup } from "./helpers";
@@ -74,6 +75,38 @@ describe("tables in the editor", () => {
     expect(key.className).toBe("invalid");
     fireEvent.blur(key);
     await act(() => s.store.settled());
+    expect(s.sent).toEqual([]);
+  });
+
+  it("sets sampleRows as a number or a word", async () => {
+    const s = await setup(withTable());
+    act(() => s.store.select("deals"));
+    renderWith(s.store, <Inspector />);
+    const f = screen.getByLabelText("sampleRows");
+    fireEvent.change(f, { target: { value: "0" } });
+    fireEvent.blur(f);
+    await act(() => s.store.settled());
+    expect(s.sent.at(-1)).toEqual([{ op: "setProps", id: "deals", props: { sampleRows: 0 } }]);
+    fireEvent.change(f, { target: { value: "samples" } });
+    fireEvent.blur(f);
+    await act(() => s.store.settled());
+    expect(s.sent.at(-1)).toEqual([{ op: "setProps", id: "deals", props: { sampleRows: "samples" } }]);
+  });
+
+  it("draws the layout in a state picked on the canvas", async () => {
+    let l = newLayout("Main");
+    l = applyOps(l, [
+      { op: "add", widget: { id: "none", type: "Text", parent: "window", anchors: [], props: { text: "None yet." }, scripts: {} } },
+      { op: "add", widget: { id: "peer", type: "Text", parent: "window", anchors: [], props: { text: "Alt account" }, scripts: {} } },
+      { op: "setLayout", set: { states: [{ name: "alone", show: ["none"] }, { name: "linked", show: ["peer"] }] } },
+    ]).layout;
+    const s = await setup(l);
+    const { container } = renderWith(s.store, <Canvas />);
+    const opacity = (id: string) => container.querySelector(`.stage g[data-id="${id}"]`)?.getAttribute("opacity") ?? "1";
+    expect(opacity("peer")).toBe("1");
+    fireEvent.change(screen.getByTestId("state-picker"), { target: { value: "alone" } });
+    expect(opacity("peer")).toBe("0.35");
+    expect(opacity("none")).toBe("1");
     expect(s.sent).toEqual([]);
   });
 });

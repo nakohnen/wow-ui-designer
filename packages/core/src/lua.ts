@@ -13,7 +13,8 @@
 import type { Anchor, GeneratedLua, Layout, ScriptName, Widget } from "./types.js";
 import { TEMPLATES, GRIP_INSET, isTextLike, prop, tabRowHeight, tableColumns } from "./catalog.js";
 import { parseItemSample } from "./money.js";
-import { tableHeaderHeight, tableRowHeight } from "./table.js";
+import { barRoom, tableHeaderHeight, tableRowHeight } from "./table.js";
+import { stateControlled } from "./states.js";
 import { gameFrameOf, gameInfo } from "./gameInfo.js";
 import { gameTabRects } from "./gameFrames.js";
 import { HELPERS, HELPER_NEEDS, HELPER_ORDER, type HelperName } from "./luaHelpers.js";
@@ -413,10 +414,24 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
         }
         break;
       }
-      case "Button":
+      case "Button": {
         out.push(`${I}${v}:SetText(${luaString(String(prop(w, "text") ?? ""))})`);
+        const j = prop<string>(w, "justifyH");
+        if (j === "LEFT" || j === "RIGHT") {
+          // the template centres its text; 8 in from both edges, it sits at one side (and is cut when too long)
+          out.push(`${I}do`);
+          out.push(`${I}${I}local fs = ${v}:GetFontString()`);
+          out.push(`${I}${I}fs:ClearAllPoints()`);
+          out.push(`${I}${I}fs:SetPoint("LEFT", ${v}, "LEFT", 8, 0)`);
+          out.push(`${I}${I}fs:SetPoint("RIGHT", ${v}, "RIGHT", -8, 0)`);
+          out.push(`${I}${I}fs:SetJustifyH(${luaString(j)})`);
+          out.push(`${I}${I}fs:SetWordWrap(false)`);
+          out.push(`${I}end`);
+        }
         if (prop<boolean>(w, "disabled")) out.push(`${I}${v}:Disable()`);
+        if (prop<boolean>(w, "selected")) out.push(`${I}${v}:LockHighlight()`);
         break;
+      }
       case "CheckButton":
         out.push(`${I}${v}.label = ${v}.Text or ${v}.text or ${v}:CreateFontString(nil, "ARTWORK")`);
         out.push(`${I}${v}.label:SetFontObject(${luaString(prop(w, "font"))})`);
@@ -471,7 +486,7 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
         const flag = (k: string) => (prop<boolean>(w, k) !== false ? "true" : "false");
         const hn = (s: ScriptName) => (w.scripts[s]?.handler ? luaString(w.scripts[s]!.handler) : "nil");
         out.push(
-          `${I}MakeScrollList(${v}, ${luaNumber(rh)}, ${luaString(prop(w, "font"))}, { stripes = ${flag("stripes")}, selectable = ${flag("selectable")}, backdrop = ${flag("backdrop")}${itemRows ? ", items = true" : ""} }, h, ${hn("OnRowUpdate")}, ${hn("OnRowClick")})`,
+          `${I}MakeScrollList(${v}, ${luaNumber(rh)}, ${luaString(prop(w, "font"))}, { stripes = ${flag("stripes")}, selectable = ${flag("selectable")}, backdrop = ${flag("backdrop")}${itemRows ? ", items = true" : ""}, barRoom = ${luaNumber(barRoom(w))}, emptyText = ${luaString(String(prop(w, "emptyText") ?? ""))} }, h, ${hn("OnRowUpdate")}, ${hn("OnRowClick")})`,
         );
         hooked.add("OnSizeChanged");
         const items = (prop<string[]>(w, "items") ?? []).map(String);
@@ -491,7 +506,7 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
         const hn = (s: ScriptName) => (w.scripts[s]?.handler ? luaString(w.scripts[s]!.handler) : "nil");
         const cols = tableColumns(w).map(
           (c) =>
-            `${I}${I}{ key = ${luaString(c.key)}, title = ${luaString(c.title)}, width = ${luaNumber(c.width)}, justify = ${luaString(c.justify)}, kind = ${luaString(c.kind)}, sortable = ${c.sortable} },`,
+            `${I}${I}{ key = ${luaString(c.key)}, title = ${luaString(c.title)}, width = ${luaNumber(c.width)}, minWidth = ${luaNumber(c.minWidth)}, justify = ${luaString(c.justify)}, kind = ${luaString(c.kind)}, sortable = ${c.sortable} },`,
         );
         const sortKey = String(prop(w, "sortColumn") ?? "");
         out.push(`${I}MakeTable(${v}, {`);
@@ -499,7 +514,7 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
         out.push(
           `${I}}, { rowHeight = ${luaNumber(tableRowHeight(w))}, headerHeight = ${luaNumber(tableHeaderHeight(w))}, font = ${luaString(prop(w, "font"))}, headerFont = ${luaString(prop(w, "headerFont"))}, ` +
             `stripes = ${flag("stripes")}, selectable = ${flag("selectable")}, backdrop = ${flag("backdrop")}, sortable = ${flag("sortable")}, sortsItself = ${flag("sortsItself")}, ` +
-            `emptyText = ${luaString(String(prop(w, "emptyText") ?? ""))}${sortKey ? `, sortKey = ${luaString(sortKey)}, sortDown = ${prop<boolean>(w, "sortDescending") === true}` : ""} }, ` +
+            `emptyText = ${luaString(String(prop(w, "emptyText") ?? ""))}, barRoom = ${luaNumber(barRoom(w))}, fit = ${luaString(String(prop(w, "fit") ?? "share"))}${sortKey ? `, sortKey = ${luaString(sortKey)}, sortDown = ${prop<boolean>(w, "sortDescending") === true}` : ""} }, ` +
             `h, { update = ${hn("OnRowUpdate")}, click = ${hn("OnRowClick")}, enter = ${hn("OnRowEnter")}, sort = ${hn("OnSortChanged")} })`,
         );
         hooked.add("OnSizeChanged");
@@ -632,6 +647,41 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
       lines.push(`${I}local ${v} = MakeRegion(f.${gf}, ${reg.key ? luaString(reg.key) : "nil"}, function(r) ${place.join("; ")} end) -- ${region}`);
     }
     grp.body.splice(1, 0, lines.join("\n")); // after f.<game frame> = game
+  }
+
+  // states: f:SetState(name), set up once the own frames are made (game frames' parts are set when they exist)
+  const states = layout.states ?? [];
+  if (states.length) {
+    use("MakeStates");
+    const val = (v: unknown) => (typeof v === "string" ? luaString(v) : typeof v === "number" ? luaNumber(v) : typeof v === "boolean" ? String(v) : "nil");
+    const set = (ids: string[]) => `{ ${ids.map((id) => `${id} = true`).join(", ")} }`;
+    const propsOf = (props: Record<string, Record<string, unknown>> | undefined) =>
+      `{ ${Object.entries(props ?? {}).filter(([id]) => layout.widgets[id]).map(([id, o]) => `${id} = { ${Object.entries(o).map(([k, v]) => `${k} = ${val(v)}`).join(", ")} }`).join(", ")} }`;
+    const lines = [`${I}MakeStates(f, {`];
+    for (const st of states) {
+      lines.push(`${I}${I}[${luaString(st.name)}] = { show = ${set(st.show ?? [])}, hide = ${set(st.hide ?? [])}, props = ${propsOf(st.props)} },`);
+    }
+    // the layout's own values of the props a state changes, to go back to
+    const base: Record<string, Record<string, unknown>> = {};
+    for (const st of states)
+      for (const [id, o] of Object.entries(st.props ?? {})) {
+        const w = layout.widgets[id];
+        if (!w) continue;
+        for (const k of Object.keys(o)) (base[id] ??= {})[k] = prop(w, k) ?? (k === "text" || k === "title" ? "" : k === "money" ? 0 : false);
+      }
+    // a widget a state hides shows again (as the layout has it) in the others
+    for (const st of states)
+      for (const id of st.hide ?? []) {
+        const w = layout.widgets[id];
+        if (w) (base[id] ??= {}).hidden = prop<boolean>(w, "hidden") === true;
+      }
+    lines.push(`${I}}, ${set([...stateControlled(layout)].filter((id) => layout.widgets[id]))}, ${propsOf(base)})`);
+    const own = group("");
+    own.last.unshift(lines.join("\n"));
+    if (layout.startState) {
+      own.last.push(`${I}f:SetState(${luaString(layout.startState)})`);
+      for (const [gf, grp] of groups) if (gf) grp.last.push(`${I}f:SetState(${luaString(layout.startState)}) -- again, now that its parts exist`);
+    }
   }
 
   // the file

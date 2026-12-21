@@ -1,6 +1,6 @@
 # WoW UI Designer: the contract between its parts
 
-Draft 0.3, 21 Dec 2026 (0.3: Table, Money and Custom widgets, item rows, colour and texture codes in drawn text, more fonts; 0.2: changing the game's own windows; the game's anchor rule; Tabs.tabHeight). A local web app that designs WoW addon windows by drag
+Draft 0.4, 21 Dec 2026 (0.4: sample rows and empty lists, columns that fit, barRoom, layout states, hidden widgets left out without the guides, Button selected and justifyH; 0.3: Table, Money and Custom widgets, item rows, colour and texture codes in drawn text, more fonts; 0.2: changing the game's own windows; the game's anchor rule; Tabs.tabHeight). A local web app that designs WoW addon windows by drag
 and drop and generates Lua for them, with an MCP server so an LLM can build
 layouts and see pictures of them.
 
@@ -56,8 +56,9 @@ the coin icons and the Arrow-Up/Arrow-Down sort arrows are drawn as such,
 other textures as a small box), `||` is a bar. A character the font lacks
 (▮, ▲, →) is drawn as a box of 0.6 em. A Button's text isn't cut at the
 button's edges (the template's text has no width of its own).
-`RenderOptions.guides: false` leaves out the dashed outlines of frames
-without a backdrop (render tool `guides`, render.png `?guides=0`,
+`RenderOptions.guides: false` leaves out the design aids: the dashed
+outlines of frames without a backdrop, and hidden widgets (a `hidden` prop,
+also through a state; with what they hold), which are otherwise drawn faint (render tool `guides`, render.png `?guides=0`,
 `scripts/render.mjs … noguides`).
 
 ## Lists, money and what the addon draws
@@ -74,6 +75,23 @@ without a backdrop (render tool `guides`, render.png `?guides=0`,
   other way) and shows the game's arrow texture; `sortsItself` sorts by the
   values (numbers as numbers, items by name), else `OnSortChanged` sorts and
   calls SetData. `emptyText` shows when there are no rows.
+- `sampleRows` (Table, ScrollList; editor only): "fill" (default: every
+  row that fits; a ScrollList its items, or placeholders), a number of rows,
+  or "samples" (a Table: as many as its longest column `sample`, shorter
+  samples left blank; a ScrollList: its items). 0 draws `emptyText` where
+  the Lua shows it after `SetData({})`: GameFontDisableSmall, 6 in from the
+  rows' top left, as wide as the rows less 12, wrapping.
+- `barRoom` (default 12): the rows and headings end this far from the
+  right; the bar, 10 wide, sits at the edge. (AH Broadcast's trade lists
+  leave 14, DreamTeam's Table 26.)
+- Table `fit`: "share" (as before) or "first", AH Broadcast's
+  `TradeUI.Fit`: the first column takes what the others leave while that's
+  at least its `minWidth` (default half its `width`); below that every
+  column is `floor(own × scale)` with scale = max(0.3, inner / (others +
+  minWidth)), the first's own being its minWidth. The generated Lua fits
+  the same way on every OnSizeChanged. (AH Broadcast's fit also keeps a gap
+  of 6 between columns and an icon before the first; here the cells' inset
+  of 4 does that.)
 - **ScrollList** `rowStyle: "item"`: an icon, the name in its quality's
   colour, a value at the right (a number is copper, shown short). `items`
   samples: `"Name;quality;value;icon"`.
@@ -100,6 +118,24 @@ width takes its text's width. Anchor cycles and anchors to unknown widgets
 are errors from `validate`. (Changed 21 Dec: before, a centre and an edge
 on one axis stretched the widget, which the game doesn't do; AH Broadcast's
 stats lines, TOPLEFT + RIGHT with no JustifyV, show at the top in game.)
+
+## States
+
+`Layout.states: { name, show?, hide?, props?, note? }[]` and
+`startState?`. A widget some state's `show` names is shown only in the
+states that name it (mutually exclusive groups); `hide` hides a widget in
+that state (it shows again, as laid out, in the others); `props` overrides
+props by widget id while the state is on: text, title, disabled, checked,
+selected, money, hidden (others are drawn but warned about: SetState
+doesn't change them). `applyState(layout, name)` gives the layout as it
+looks in a state; `renderSVG`/`renderPNG` take `state`, the editor has a
+state picker on the canvas, MCP `render` takes `state`, render.png
+`?state=`. The Lua gets `f:SetState(name)` and `f:GetState()`: it puts
+back the layout's values of every overridden prop and every hidden-by-state
+widget, applies the state's props, then shows and hides; Create starts in
+`startState` (once more when a game frame's parts are made). States are
+set with `setLayout`; renaming and removing widgets keeps them in step.
+Widget ids SetState and GetState are taken when a layout has states.
 
 ## Changing the game's own windows
 
@@ -200,7 +236,9 @@ Package name `@wow-ui-designer/core`.
   index, button)`; `OnRowEnter(self, row, item, index)` (leaving hides
   GameTooltip); `OnSortChanged(self, column, descending)` after a heading
   click; `t:SetSort(key, descending)`, `t:GetSort()`, `t:GetData()`,
-  `t:GetSelected()`. A Money gets `f.<id>:SetMoney(copper)`. A Custom's
+  `t:GetSelected()`. A Button `selected` calls LockHighlight; `justifyH`
+  LEFT or RIGHT re-anchors its FontString 8 in from both edges (then it's
+  cut when too long; CENTER keeps the template's, which runs over). A Money gets `f.<id>:SetMoney(copper)`. A Custom's
   builder is called last in its group (with OnAttached).
   Lua 5.1, no globals other than the optional global frame names (and a
   ResizeGrip's `savedVariable` table, through `_G[...]`).

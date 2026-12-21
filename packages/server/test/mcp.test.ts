@@ -90,6 +90,20 @@ describe("MCP tools", () => {
     expect(textOf(bad)).toMatch(/Lua identifiers/);
   });
 
+  it("sets states over MCP and renders one", async () => {
+    expect((await call("create_layout", { name: "Link" })).isError).toBeFalsy();
+    const ops = [
+      { op: "add", widget: { id: "none", type: "Text", parent: "window", anchors: [], props: { text: "None yet." }, scripts: {} } },
+      { op: "add", widget: { id: "peer", type: "Text", parent: "window", anchors: [], props: { text: "Alt" }, scripts: {} } },
+      { op: "setLayout", set: { states: [{ name: "alone", show: ["none"] }, { name: "linked", show: ["peer"] }], startState: "alone" } },
+    ];
+    expect(textOf(await call("apply_ops", { name: "Link", ops }))).toContain("No issues.");
+    const pic = await call("render", { name: "Link", state: "linked", guides: false });
+    expect(pic.isError).toBeFalsy();
+    expect(textOf(await call("render", { name: "Link", state: "nope" }))).toMatch(/has no state "nope"; it has alone, linked/);
+    expect(textOf(await call("generate_lua", { name: "Link" }))).toContain('f:SetState("alone")');
+  });
+
   it("serves the guide with a section on the game's own windows", async () => {
     const r = await client.readResource({ uri: "designer://guide" });
     expect((r.contents[0] as { text: string }).text).toContain("## Changing the game's own windows");

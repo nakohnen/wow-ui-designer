@@ -240,12 +240,21 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
   list:EnableMouseWheel(true)
   list:SetScript("OnMouseWheel", Wheel)
 
+  -- the text shown when there are no items
+  if opts.emptyText and opts.emptyText ~= "" then
+    list.empty = list:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    list.empty:SetPoint("TOPLEFT", list, "TOPLEFT", 6, -6)
+    list.empty:SetPoint("RIGHT", list, "RIGHT", -(opts.barRoom + 6), 0)
+    list.empty:SetJustifyH("LEFT")
+    list.empty:SetText(opts.emptyText)
+  end
+
   local iconSize = math.max(0, math.min(rowHeight - 2, 16))
   local function MakeRow(i)
     local row = CreateFrame("Button", nil, list)
     row:SetHeight(rowHeight)
     row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * rowHeight)
-    row:SetPoint("TOPRIGHT", list, "TOPRIGHT", -12, -(i - 1) * rowHeight)
+    row:SetPoint("TOPRIGHT", list, "TOPRIGHT", -opts.barRoom, -(i - 1) * rowHeight)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     if opts.stripes and i % 2 == 0 then
       local stripe = row:CreateTexture(nil, "BACKGROUND")
@@ -340,6 +349,7 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
         row:Hide()
       end
     end
+    if self.empty then self.empty:SetShown(#self.data == 0) end
     self.settingBar = true
     bar:SetMinMaxValues(0, last)
     bar:SetValue(self.offset)
@@ -544,7 +554,7 @@ function ns.Layouts.Settings.Create(parent, h)
   f.list = CreateFrame("Frame", nil, f.pageItems)
   f.list:SetPoint("TOPLEFT", f.pageItems, "TOPLEFT", 6, -6)
   f.list:SetPoint("BOTTOMRIGHT", f.pageItems, "BOTTOMRIGHT", -6, 6)
-  MakeScrollList(f.list, 18, "GameFontHighlightSmall", { stripes = true, selectable = true, backdrop = true }, h, "OnItemRowUpdate", "OnItemClick")
+  MakeScrollList(f.list, 18, "GameFontHighlightSmall", { stripes = true, selectable = true, backdrop = true, barRoom = 12, emptyText = "" }, h, "OnItemRowUpdate", "OnItemClick")
 
   -- pageAbout (Frame)
   f.pageAbout = CreateFrame("Frame", nil, f.tabs)

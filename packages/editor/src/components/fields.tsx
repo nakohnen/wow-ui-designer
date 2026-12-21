@@ -150,6 +150,7 @@ export interface ColumnValue {
   key: string;
   title?: string;
   width?: number;
+  minWidth?: number;
   justify?: string;
   kind?: string;
   sortable?: boolean;
@@ -192,6 +193,7 @@ export function ColumnsField(props: { value: ColumnValue[]; onCommit: (v: Column
           </div>
           <div className="column-line">
             <NumberField label={`column ${i + 1} width`} value={c.width || undefined} optional placeholder="fill" onCommit={(n) => change(i, { width: n === null || n <= 0 ? undefined : n })} />
+            <NumberField label={`column ${i + 1} minWidth`} value={c.minWidth || undefined} optional placeholder="min" onCommit={(n) => change(i, { minWidth: n === null || n <= 0 ? undefined : n })} />
             <SelectField label={`column ${i + 1} justify`} value={c.justify ?? "LEFT"} options={props.justify.map((j) => ({ value: j }))} onCommit={(v) => change(i, { justify: v === "LEFT" ? undefined : v })} />
             <SelectField label={`column ${i + 1} kind`} value={c.kind ?? "text"} options={props.kinds.map((k) => ({ value: k }))} onCommit={(v) => change(i, { kind: v === "text" ? undefined : v })} />
             <input type="checkbox" title="Its heading sorts" aria-label={`column ${i + 1} sortable`} checked={c.sortable !== false} onChange={(e) => change(i, { sortable: e.target.checked ? undefined : false })} />

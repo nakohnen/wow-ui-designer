@@ -14,7 +14,8 @@ import { GAME_TAB, contentRect, gameTabRects } from "./gameFrames.js";
 import { gameInfo, gameTabsOf, selectedGameTab } from "./gameInfo.js";
 import { FONT_BASE64, FONT_FAMILY, type FontStyle, ICON, MISSING_WIDTH, baselineOffset, fontStyle, hasGlyph, lineHeight, measureText, parseRich, truncateText, wrapText } from "./font.js";
 import { moneyText, parseItemSample, qualityColor } from "./money.js";
-import { CELL_PAD, rowIconSize, sampleCell, tableGeometry } from "./table.js";
+import { CELL_PAD, barRoom, longestSample, rowIconSize, sampleCell, sampleRowCount, tableGeometry } from "./table.js";
+import { applyState } from "./states.js";
 import { shownText } from "./rects.js";
 import { drawnWidgets } from "./hit.js";
 import { screenOf } from "./model.js";
@@ -297,9 +298,17 @@ function drawButton(w: Widget, r: Rect): string {
   const off = prop<boolean>(w, "disabled") === true;
   let s = rect(r.x, r.y, r.w, r.h, { fill: off ? "url(#wudGrey)" : "url(#wudRed)", stroke: off ? "#6a6a6a" : "#b8933f", rx: 3 });
   s += line(r.x + 3, r.y + 1.5, r.x + r.w - 3, r.y + 1.5, "#ffffff", 1, 0.16);
-  // the template's text has no width of its own: a long text runs over the edges, it isn't cut
+  // selected (LockHighlight): the template's highlight, a warm glow, stays on
+  if (prop<boolean>(w, "selected") && !off) s += rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, { fill: "#ffd76a", fillOpacity: 0.28, stroke: "#ffe8a0", strokeOpacity: 0.7, rx: 3 });
   const style = fontStyle(off ? "GameFontDisable" : "GameFontNormal");
   const text = String(prop(w, "text") ?? "");
+  const j = prop<string>(w, "justifyH");
+  if (j === "LEFT" || j === "RIGHT") {
+    // re-anchored 8 in from both edges: the text has a width now, so it's cut
+    s += drawText(text, style, { x: r.x + 8, y: r.y, w: Math.max(0, r.w - 16), h: r.h, justifyH: j, wrap: false });
+    return s;
+  }
+  // the template's text has no width of its own: a long text runs over the edges, it isn't cut
   const tw = measureText(text, style.size);
   s += drawText(text, style, { x: r.x + (r.w - tw) / 2, y: r.y, h: r.h });
   return s;
@@ -379,6 +388,13 @@ function drawItemCell(item: ReturnType<typeof parseItemSample>, x: number, y: nu
   return s;
 }
 
+/** A list's emptyText, where the generated Lua shows it after SetData({}) (GameFontDisableSmall, 6 in from the rows' top left). */
+function drawEmptyText(w: Widget, r: Rect, top: number): string {
+  const text = String(prop(w, "emptyText") ?? "");
+  if (!text) return "";
+  return drawText(text, fontStyle("GameFontDisableSmall"), { x: r.x + 6, y: top + 6, w: Math.max(0, r.w - barRoom(w) - 12), justifyH: "LEFT", justifyV: "TOP", wrap: true });
+}
+
 function drawScrollList(w: Widget, r: Rect): string {
   const rh = Math.max(4, Number(prop(w, "rowHeight")) || 18);
   const items = (prop<string[]>(w, "items") ?? []).map(String);
@@ -388,29 +404,35 @@ function drawScrollList(w: Widget, r: Rect): string {
   if (prop<boolean>(w, "backdrop") !== false) s += rect(r.x, r.y, r.w, r.h, { fill: "#000000", fillOpacity: 0.45, stroke: "#3a3a3a" });
   const visible = Math.max(0, Math.floor(r.h / rh));
   const overflow = items.length > visible;
-  const rowW = r.w - SCROLLBAR_WIDTH - 2;
+  const rowW = r.w - barRoom(w);
   const placeholder = items.length === 0;
-  const count = placeholder ? Math.min(visible, itemRows ? visible : 3) : Math.min(visible, items.length);
+  const asked = prop<unknown>(w, "sampleRows");
+  // fill (the default): its items, or a few placeholders; a number: that many rows; samples: its items
+  const count =
+    typeof asked === "number" ? sampleRowCount(w, visible, undefined).count
+    : placeholder ? Math.min(visible, itemRows ? visible : 3) : Math.min(visible, items.length);
+  if (count === 0) s += drawEmptyText(w, r, r.y);
   for (let i = 0; i < count; i++) {
     const y = r.y + i * rh;
     if (prop<boolean>(w, "stripes") !== false && i % 2 === 1) s += rect(r.x, y, rowW, rh, { fill: "#ffffff", fillOpacity: 0.04 });
     if (itemRows) {
       const it = placeholder
-        ? parseItemSample(`${sampleCell({ key: "", title: "", width: 0, justify: "LEFT", kind: "item", sortable: false }, i)};${[1234567, 45600, 98, 2500000][i % 4]}`)
-        : parseItemSample(items[i]);
+        ? parseItemSample(`${sampleCell({ key: "", title: "", width: 0, minWidth: 0, justify: "LEFT", kind: "item", sortable: false }, i)};${[1234567, 45600, 98, 2500000][i % 4]}`)
+        : parseItemSample(items[i % items.length]);
       s += drawItemCell(it, r.x, y, rowW, rh, style, true);
       continue;
     }
-    const t = placeholder ? `Row ${i + 1}` : items[i];
+    const t = placeholder ? `Row ${i + 1}` : items[i % items.length];
     s += drawText(t, placeholder ? fontStyle("GameFontDisable") : style, {
       x: r.x + 4, y, w: Math.max(0, rowW - 8), h: rh, wrap: false, ...(placeholder ? { color: "#6a6a6a" } : {}),
     });
   }
-  if (overflow) {
-    const bx = r.x + r.w - SCROLLBAR_WIDTH;
-    s += rect(bx, r.y, SCROLLBAR_WIDTH, r.h, { fill: "#000000", fillOpacity: 0.35 });
+  if (overflow && count > 0) {
+    const bw = Math.min(SCROLLBAR_WIDTH, r.w);
+    const bx = r.x + r.w - bw;
+    s += rect(bx, r.y, bw, r.h, { fill: "#000000", fillOpacity: 0.35 });
     const th = Math.max(16, (r.h * visible) / items.length);
-    s += rect(bx + 1, r.y + 1, SCROLLBAR_WIDTH - 2, th - 2, { fill: "#9a7d3e", fillOpacity: 0.9, rx: 2 });
+    s += rect(bx + 1, r.y + 1, bw - 2, th - 2, { fill: "#9a7d3e", fillOpacity: 0.9, rx: 2 });
   }
   return s;
 }
@@ -453,14 +475,16 @@ function drawTable(w: Widget, r: Rect): string {
     }
     s += line(r.x, g.rows.y - 0.5, r.x + g.header.w, g.rows.y - 0.5, "#9a7d3e", 1, 0.45);
   }
-  // sample rows: every row that fits
-  for (let i = 0; i < g.visible; i++) {
+  // sample rows (sampleRows: every row that fits, a number, or as many as the samples); none: the empty text
+  const { count, cycle } = sampleRowCount(w, g.visible, longestSample(g.columns));
+  if (count === 0) s += drawEmptyText(w, r, g.rows.y);
+  for (let i = 0; i < count; i++) {
     const y = g.rows.y + i * g.rowHeight;
     if (prop<boolean>(w, "stripes") !== false && i % 2 === 1) s += rect(r.x, y, g.rows.w, g.rowHeight, { fill: "#ffffff", fillOpacity: 0.04 });
-    for (const c of g.columns) s += drawCell(c, sampleCell(c, i), r.x, y, g.rowHeight, style);
+    for (const c of g.columns) s += drawCell(c, sampleCell(c, i, cycle), r.x, y, g.rowHeight, style);
   }
-  // the scroll bar beside the rows (the game shows it once there are more rows than fit)
-  if (g.bar.h > 0) {
+  // the scroll bar beside the rows (the game shows it once there are more rows than fit; drawn while the rows fill it)
+  if (g.bar.h > 0 && count >= g.visible && count > 0) {
     s += rect(g.bar.x, g.bar.y, g.bar.w, g.bar.h, { fill: "#000000", fillOpacity: 0.35 });
     s += rect(g.bar.x + 1, g.bar.y + 1, g.bar.w - 2, Math.max(8, Math.min(g.bar.h, 24)) - 2, { fill: "#9a7d3e", fillOpacity: 0.9, rx: 2 });
   }
@@ -711,11 +735,25 @@ function drawnBounds(w: Widget, r: Rect, layout?: Layout): Rect {
   return r;
 }
 
+/** Whether a widget or one of its parents (up to `stop`'s parent) is hidden. */
+function hiddenUp(layout: Layout, id: string, stop?: string): boolean {
+  for (let x: string | undefined = id; x; x = layout.widgets[x]?.parent) {
+    const w = layout.widgets[x];
+    if (!w) return false;
+    if (prop<boolean>(w, "hidden") === true) return true;
+    if (x === stop) return false;
+  }
+  return false;
+}
+
 export function renderSVG(layout: Layout, opts: SvgOptions = {}): string {
+  layout = applyState(layout, opts.state);
+  const guides = opts.guides !== false;
   const scale = opts.scale && opts.scale > 0 ? opts.scale : 1;
   const { rects, stretched } = computeRectsDetailed(layout);
   const only = opts.only && layout.widgets[opts.only] ? opts.only : undefined;
-  const order = drawnWidgets(layout, only);
+  // without the design aids, hidden widgets (and what they hold) aren't drawn, as in the game
+  const order = drawnWidgets(layout, only).filter((id) => guides || !hiddenUp(layout, id, only));
   const drawn = new Set(order);
 
   // the view: the whole screen, or the widget drawn alone with a small margin
@@ -753,13 +791,13 @@ export function renderSVG(layout: Layout, opts: SvgOptions = {}): string {
     let opacity = Number(prop(w, "alpha"));
     if (!Number.isFinite(opacity)) opacity = 1;
     opacity = Math.max(0, Math.min(1, opacity));
-    if (prop<boolean>(w, "hidden")) opacity *= 0.35;
+    if (prop<boolean>(w, "hidden")) opacity *= 0.35; // (only drawn with the guides on)
     const op = opacity !== 1 ? ` opacity="${n(opacity)}"` : "";
     out.push(`<g data-id="${escapeXml(id)}" data-type="${w.type}"${op}>`);
     // a Tabs page without a backdrop needs no outline: the tabs show where it is
     const page =
       w.type === "Frame" && w.parent && ["Tabs", "GameTab"].includes(layout.widgets[w.parent]?.type) && w.anchors.length === 0 && prop(w, "backdrop") === "none";
-    if (!page) out.push(drawWidget(w, r, w.size?.w !== undefined || stretched[id]?.x === true, layout, opts.guides !== false));
+    if (!page) out.push(drawWidget(w, r, w.size?.w !== undefined || stretched[id]?.x === true, layout, guides));
     for (const c of w.children ?? []) if (drawn.has(c)) draw(c);
     out.push("</g>");
   };

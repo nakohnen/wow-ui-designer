@@ -22,6 +22,9 @@ export const DEFAULT_COLUMNS: TableColumn[] = [
   { key: "count", title: "Count", width: 50, justify: "RIGHT" },
   { key: "price", title: "Price", width: 110, justify: "RIGHT", kind: "money" },
 ];
+/** The room the scroll bar takes at a list's right (barRoom's default): the bar, 10 wide, and a gap of 2. */
+export const BAR_ROOM = 12;
+
 /** A Table's heading row height (its headerHeight prop's default). */
 export const TABLE_HEADER_HEIGHT = 20;
 
@@ -48,6 +51,10 @@ export const SCROLLBAR_WIDTH = 10;
 
 const p = (name: string, type: PropSpec["type"], def: unknown, description: string, options?: string[]): PropSpec =>
   options ? { name, type, default: def, options, description } : { name, type, default: def, description };
+
+const sampleRowsProp = (what: string) =>
+  p("sampleRows", "rows", "fill", `In the editor only: how many sample rows are drawn. fill: as many as fit; a number: that many (0: empty, as SetData({}) shows it, with emptyText); samples: as many as ${what}.`);
+const barRoomProp = p("barRoom", "number", BAR_ROOM, "The room the scroll bar takes at the right: the rows end this far from the right edge (the bar, 10 wide, sits at the edge). AH Broadcast's lists leave 14, DreamTeam's 26.");
 
 // properties every frame has
 const frameCommon: PropSpec[] = [
@@ -105,7 +112,9 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     canHaveChildren: false,
     props: [
       p("text", "string", "Button", "The button's text."),
+      p("justifyH", "enum", "CENTER", "Where the text sits. CENTER: the template's (a long text runs over the edges); LEFT or RIGHT: 8 in from that edge, cut with ... when too long.", JUSTIFY_H),
       p("disabled", "boolean", false, "Starts disabled (grey, can't be clicked)."),
+      p("selected", "boolean", false, "Drawn lit, as a chosen sort or filter button (LockHighlight)."),
       tooltip,
       ...frameCommon,
     ],
@@ -187,6 +196,9 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     props: [
       p("rowHeight", "number", 18, "Each row's height."),
       p("items", "stringList", [], "Rows it starts with (and draws in the editor); empty: the editor draws placeholders. With rowStyle item: \"Name;quality;value;icon\" (quality 0-7, value a number of copper or a text; all but the name optional)."),
+      sampleRowsProp("items has (fill when it has none)"),
+      p("emptyText", "string", "", "Shown over the rows when there are none (as a Table's); empty: nothing."),
+      barRoomProp,
       p("rowStyle", "enum", "text", "text: one text per row. item: an icon, the name in its quality's colour and a value at the right (AH Broadcast's price list).", ROW_STYLES),
       fontProp("GameFontHighlightSmall"),
       p("stripes", "boolean", true, "Every other row slightly lighter."),
@@ -265,7 +277,10 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     defaultSize: { w: 360, h: 200 },
     canHaveChildren: false,
     props: [
-      p("columns", "columns", DEFAULT_COLUMNS, "The columns, left to right: key (a Lua identifier), title, width (0: share the rest), justify, kind (text, icon, money, item), sortable, sample (values for the editor's rows)."),
+      p("columns", "columns", DEFAULT_COLUMNS, "The columns, left to right: key (a Lua identifier), title, width (0: share the rest), minWidth (with fit first), justify, kind (text, icon, money, item), sortable, sample (values for the editor's rows)."),
+      p("fit", "enum", "share", "How the columns fit the width. share: columns with a width keep it, the others share the rest. first: as AH Broadcast's tables: the first column takes what the others leave; when that's less than its minWidth (default half its width), every column shrinks alike (to 30% at most). Refits on resize.", ["share", "first"]),
+      sampleRowsProp("the longest column sample has"),
+      barRoomProp,
       p("rowHeight", "number", 18, "Each row's height."),
       p("headerHeight", "number", TABLE_HEADER_HEIGHT, "The heading row's height; 0: no headings."),
       fontProp("GameFontHighlightSmall"),
@@ -414,6 +429,8 @@ export interface ColumnInfo {
   title: string;
   /** 0: shares the rest. */
   width: number;
+  /** 0: none given. */
+  minWidth: number;
   justify: "LEFT" | "CENTER" | "RIGHT";
   kind: ColumnKind;
   sortable: boolean;
@@ -429,6 +446,7 @@ export function tableColumns(w: { type: WidgetType; props: Record<string, unknow
       key: String(c.key ?? ""),
       title: String(c.title ?? ""),
       width: Number(c.width) > 0 ? Number(c.width) : 0,
+      minWidth: Number(c.minWidth) > 0 ? Number(c.minWidth) : 0,
       justify: (c.justify === "CENTER" || c.justify === "RIGHT" ? c.justify : "LEFT") as ColumnInfo["justify"],
       kind: (COLUMN_KINDS.includes(String(c.kind)) ? c.kind : "text") as ColumnKind,
       sortable: c.sortable !== false,

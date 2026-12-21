@@ -88,6 +88,18 @@ ScrollList scrolls its rows (fill them in an \`OnRowUpdate\` handler).
 - Any text may carry the game's codes: \`|cffff2020red|r\` colours a part,
   \`|TInterface\\Buttons\\Arrow-Up-Up:12:12|t\` puts a texture in it (coins and
   arrows are drawn, other textures as a small box), \`||\` is a bar.
+- \`sampleRows\` (Table, ScrollList): how many sample rows the picture draws:
+  "fill", a number (0 shows \`emptyText\`, as the game does after
+  \`SetData({})\`), or "samples" (as many as the column samples). A Table's
+  \`fit: "first"\` fits columns as AH Broadcast's tables (the first column
+  gives up width down to its \`minWidth\`, then all shrink alike), again on
+  every resize; \`barRoom\` is the room the scroll bar takes at the right.
+- **States**: \`setLayout\` with \`states: [{ name, show, hide, props }]\` (and
+  \`startState\`). A widget some state shows is hidden in the others; \`props\`
+  overrides text, title, disabled, checked, selected, money, hidden. \`render\`
+  with \`state\` draws one (add \`guides: false\` to leave hidden widgets out);
+  the Lua gets \`f:SetState(name)\`. A Button can be \`selected\` (lit) and
+  have its text at one side (\`justifyH\`).
 - Fonts: the catalog lists the ones the designer knows; another game font
   name is fine (a warning; it's drawn as its name suggests).
 

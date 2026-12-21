@@ -94,6 +94,22 @@ export interface Widget {
   editorHidden?: boolean;
 }
 
+/**
+ * A named state of a layout: which widgets show (the AH Broadcast link
+ * window's "nothing linked", "key sent", "key asked"), and props that differ.
+ * A widget named in any state's `show` is shown only in the states that name
+ * it (so states are mutually exclusive groups); `hide` hides widgets that
+ * otherwise show; `props` overrides props (text, title, disabled, checked,
+ * selected, money, hidden) while the state is on.
+ */
+export interface LayoutState {
+  name: string;
+  show?: string[];
+  hide?: string[];
+  props?: Record<string, Record<string, unknown>>;
+  note?: string;
+}
+
 export interface Layout {
   version: 1;
   /** A Lua identifier; the generated file is `<name>.lua`. */
@@ -106,6 +122,10 @@ export interface Layout {
   widgets: Record<string, Widget>;
   /** The size of the simulated screen (UIParent) in the editor and pictures. */
   screen?: { w: number; h: number };
+  /** Named states (f:SetState(name) in the generated Lua; drawn with RenderOptions.state). */
+  states?: LayoutState[];
+  /** The state Create starts in; none: the widgets' own props. */
+  startState?: string;
 }
 
 /** An absolute rectangle on the simulated screen, origin at the top left, y down. */
@@ -127,11 +147,11 @@ export type Op =
   | { op: "reparent"; id: string; parent: string; index?: number }
   | { op: "reorder"; id: string; index: number }
   | { op: "rename"; id: string; to: string }                               // fixes every reference
-  | { op: "setLayout"; set: Partial<Pick<Layout, "name" | "addon" | "handlers" | "screen">> };
+  | { op: "setLayout"; set: Partial<Pick<Layout, "name" | "addon" | "handlers" | "screen" | "states" | "startState">> };
 
 export interface PropSpec {
   name: string;
-  type: "string" | "number" | "boolean" | "color" | "enum" | "font" | "stringList" | "texture" | "columns";
+  type: "string" | "number" | "boolean" | "color" | "enum" | "font" | "stringList" | "texture" | "columns" | "rows";
   default?: unknown;
   options?: string[];      // for enum and font
   description: string;
@@ -151,6 +171,8 @@ export interface TableColumn {
   justify?: "LEFT" | "CENTER" | "RIGHT";
   /** Default "text". */
   kind?: ColumnKind;
+  /** With the Table's fit "first": the narrowest it gets before every column shrinks (default: half its width). */
+  minWidth?: number;
   /** Its heading sorts the rows (default true when the Table is sortable). */
   sortable?: boolean;
   /** Values drawn in the editor's sample rows, one per row; absent: made up from the kind. */
@@ -177,8 +199,10 @@ export interface RenderOptions {
   only?: string;
   /** The screen behind the layout: "dark" (default), "checker" or "none". */
   background?: "dark" | "checker" | "none";
-  /** Draw the faint dashed outline of frames without a backdrop (default true). */
+  /** Design aids (default true): the faint dashed outline of frames without a backdrop, and hidden widgets drawn faint. False: as in the game, hidden widgets aren't drawn. */
   guides?: boolean;
+  /** Draw the layout in this state (Layout.states). */
+  state?: string;
 }
 
 export interface GeneratedLua {

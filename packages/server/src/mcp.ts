@@ -101,6 +101,20 @@ const opSchema = z.discriminatedUnion("op", [
       addon: z.string().optional(),
       handlers: z.string().optional(),
       screen: z.object({ w: z.number(), h: z.number() }).optional(),
+      states: z
+        .array(
+          z.object({
+            name: z.string(),
+            show: z.array(z.string()).optional().describe("Widgets shown in this state; a widget some state shows is hidden in the others."),
+            hide: z.array(z.string()).optional().describe("Widgets hidden in this state (shown again in the others)."),
+            props: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe("Prop overrides by widget id: text, title, disabled, checked, selected, money, hidden."),
+            note: z.string().optional(),
+          }),
+        )
+        .nullable()
+        .optional()
+        .describe("The layout's states (f:SetState(name) in the Lua; render takes state). null removes them."),
+      startState: z.string().nullable().optional().describe("The state Create starts in."),
     }),
   }),
 ]);
@@ -415,17 +429,20 @@ export function createMcpServer(store: ProjectStore): McpServer {
         fullScreen: z.boolean().optional().describe("Draw the whole simulated screen instead of cropping to the window."),
         highlight: z.array(z.string()).optional().describe("Outline these widgets."),
         background: z.enum(["dark", "checker", "none"]).optional().describe("The screen behind the window (default dark)."),
-        guides: z.boolean().optional().describe("Draw the faint dashed outlines of frames without a backdrop (default true; false: closer to the game)."),
+        guides: z.boolean().optional().describe("Design aids (default true): dashed outlines of frames without a backdrop, hidden widgets drawn faint. false: as in the game, hidden widgets aren't drawn."),
+        state: z.string().optional().describe("Draw the layout in this state (its states list)."),
       },
       annotations: { readOnlyHint: true },
     },
-    ({ name, scale, showIds, only, fullScreen, highlight, background, guides }) =>
+    ({ name, scale, showIds, only, fullScreen, highlight, background, guides, state }) =>
       guard(async () => {
         const s = store.get(name);
         if (only && !s.layout.widgets[only]) throw new UserError(`"only": there is no widget "${only}" in "${name}".`);
+        if (state && !(s.layout.states ?? []).some((x) => x.name === state))
+          throw new UserError(`"state": "${name}" has no state "${state}"; it has ${(s.layout.states ?? []).map((x) => x.name).join(", ") || "none"}.`);
         // Cropped to the window unless asked otherwise: the screen around it is empty.
         const crop = only ?? (fullScreen ? undefined : s.layout.root);
-        const png = await renderPNG(s.layout, { scale, showIds, only: crop, highlight, background, guides });
+        const png = await renderPNG(s.layout, { scale, showIds, only: crop, highlight, background, guides, state });
         return {
           content: [
             { type: "image", data: Buffer.from(png).toString("base64"), mimeType: "image/png" },

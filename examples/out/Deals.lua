@@ -139,12 +139,21 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
   list:EnableMouseWheel(true)
   list:SetScript("OnMouseWheel", Wheel)
 
+  -- the text shown when there are no items
+  if opts.emptyText and opts.emptyText ~= "" then
+    list.empty = list:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    list.empty:SetPoint("TOPLEFT", list, "TOPLEFT", 6, -6)
+    list.empty:SetPoint("RIGHT", list, "RIGHT", -(opts.barRoom + 6), 0)
+    list.empty:SetJustifyH("LEFT")
+    list.empty:SetText(opts.emptyText)
+  end
+
   local iconSize = math.max(0, math.min(rowHeight - 2, 16))
   local function MakeRow(i)
     local row = CreateFrame("Button", nil, list)
     row:SetHeight(rowHeight)
     row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * rowHeight)
-    row:SetPoint("TOPRIGHT", list, "TOPRIGHT", -12, -(i - 1) * rowHeight)
+    row:SetPoint("TOPRIGHT", list, "TOPRIGHT", -opts.barRoom, -(i - 1) * rowHeight)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     if opts.stripes and i % 2 == 0 then
       local stripe = row:CreateTexture(nil, "BACKGROUND")
@@ -239,6 +248,7 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
         row:Hide()
       end
     end
+    if self.empty then self.empty:SetShown(#self.data == 0) end
     self.settingBar = true
     bar:SetMinMaxValues(0, last)
     bar:SetValue(self.offset)
@@ -253,7 +263,9 @@ end
 -- A list with column headings, on a fixed set of rows (as many as fit under
 -- the headings) and a scroll bar beside them. columns: { { key =, title =,
 -- width = (0: share the rest), justify =, kind = "text" | "icon" | "money" |
--- "item", sortable = }, ... }. t:SetData(items) shows a list: each item's
+-- "item", sortable =, minWidth = }, ... }; opts.fit "first" fits them as AH
+-- Broadcast's tables (the first column gives up width down to its minWidth,
+-- then all shrink alike), again whenever the table is resized. t:SetData(items) shows a list: each item's
 -- cells by column key (item.cells[key], else item[key]). A heading click
 -- sorts by its column (again: the other way): the table sorts itself when
 -- opts.sortsItself, and calls on.sort(t, key, descending) either way.
@@ -264,7 +276,7 @@ end
 local ARROW_UP = "|TInterface\\Buttons\\Arrow-Up-Up:12:12:0:-2|t"
 local ARROW_DOWN = "|TInterface\\Buttons\\Arrow-Down-Up:12:12:0:2|t"
 local function MakeTable(t, columns, opts, h, on)
-  local rh, hh, PAD, BAR, GAP = opts.rowHeight, opts.headerHeight, 4, 10, 2
+  local rh, hh, PAD, BAR, ROOM = opts.rowHeight, opts.headerHeight, 4, 10, opts.barRoom
   local iconSize = math.max(0, math.min(rh - 2, 16))
   t.columns, t.data, t.view, t.offset, t.rows, t.visible, t.heads = columns, {}, {}, 0, {}, 0, {}
   for _, col in ipairs(columns) do col.x, col.w = 0, 0 end
@@ -322,12 +334,12 @@ local function MakeTable(t, columns, opts, h, on)
     line:SetColorTexture(0.6, 0.49, 0.24, 0.45)
     line:SetHeight(1)
     line:SetPoint("TOPLEFT", t, "TOPLEFT", 0, -hh + 1)
-    line:SetPoint("TOPRIGHT", t, "TOPRIGHT", -(BAR + GAP), -hh + 1)
+    line:SetPoint("TOPRIGHT", t, "TOPRIGHT", -ROOM, -hh + 1)
   end
 
   t.empty = t:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   t.empty:SetPoint("TOPLEFT", t, "TOPLEFT", 6, -hh - 6)
-  t.empty:SetPoint("RIGHT", t, "RIGHT", -(BAR + GAP + 6), 0)
+  t.empty:SetPoint("RIGHT", t, "RIGHT", -(ROOM + 6), 0)
   t.empty:SetJustifyH("LEFT")
   t.empty:SetText(opts.emptyText or "")
 
@@ -357,7 +369,7 @@ local function MakeTable(t, columns, opts, h, on)
     local row = CreateFrame("Button", nil, t)
     row:SetHeight(rh)
     row:SetPoint("TOPLEFT", t, "TOPLEFT", 0, -hh - (i - 1) * rh)
-    row:SetPoint("TOPRIGHT", t, "TOPRIGHT", -(BAR + GAP), -hh - (i - 1) * rh)
+    row:SetPoint("TOPRIGHT", t, "TOPRIGHT", -ROOM, -hh - (i - 1) * rh)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     if opts.stripes and i % 2 == 0 then
       local stripe = row:CreateTexture(nil, "BACKGROUND")
@@ -413,17 +425,44 @@ local function MakeTable(t, columns, opts, h, on)
     return row
   end
 
-  -- Where the columns go: fixed ones their width, the others share the rest.
-  function t:PlaceColumns()
-    local inner = math.max(0, (self:GetWidth() or 0) - BAR - GAP)
+  -- The columns' widths for a row inner wide. share: fixed ones their
+  -- width, the others share the rest. first: the first takes what the others
+  -- leave, down to its minWidth (default half its width), then all shrink
+  -- alike (to 30% at most).
+  local function Widths(inner)
+    local widths = {}
+    if opts.fit == "first" and #columns > 0 then
+      local function own(c) return c.width > 0 and c.width or c.minWidth end
+      local rest = 0
+      for i = 2, #columns do rest = rest + own(columns[i]) end
+      local first = columns[1]
+      local min = first.minWidth > 0 and first.minWidth or first.width / 2
+      if inner >= rest + min then
+        widths[1] = inner - rest
+        for i = 2, #columns do widths[i] = own(columns[i]) end
+      else
+        local scale = rest + min > 0 and math.max(0.3, inner / (rest + min)) or 1
+        widths[1] = math.floor(min * scale)
+        for i = 2, #columns do widths[i] = math.floor(own(columns[i]) * scale) end
+      end
+      return widths
+    end
     local fixed, flex = 0, 0
     for _, col in ipairs(columns) do
       if col.width > 0 then fixed = fixed + col.width else flex = flex + 1 end
     end
     local flexW = flex > 0 and math.max(0, (inner - fixed) / flex) or 0
+    for i, col in ipairs(columns) do widths[i] = col.width > 0 and col.width or flexW end
+    return widths
+  end
+
+  -- Where the columns go, for the table's width now.
+  function t:PlaceColumns()
+    local inner = math.max(0, (self:GetWidth() or 0) - ROOM)
+    local widths = Widths(inner)
     local x = 0
     for i, col in ipairs(columns) do
-      col.x, col.w = x, col.width > 0 and col.width or flexW
+      col.x, col.w = x, widths[i]
       x = x + col.w
       local b = self.heads[i]
       if b then
@@ -588,18 +627,18 @@ function ns.Layouts.Deals.Create(parent, h)
   f.deals:SetSize(470, 250)
   f.deals:SetPoint("TOPLEFT", f.window, "TOPLEFT", 12, -32)
   MakeTable(f.deals, {
-    { key = "icon", title = "", width = 24, justify = "LEFT", kind = "icon", sortable = true },
-    { key = "item", title = "Item", width = 0, justify = "LEFT", kind = "item", sortable = true },
-    { key = "seller", title = "Seller", width = 80, justify = "LEFT", kind = "text", sortable = true },
-    { key = "count", title = "Qty", width = 40, justify = "RIGHT", kind = "text", sortable = true },
-    { key = "price", title = "Price", width = 110, justify = "RIGHT", kind = "money", sortable = true },
-  }, { rowHeight = 18, headerHeight = 20, font = "GameFontHighlightSmall", headerFont = "GameFontNormalSmall", stripes = true, selectable = true, backdrop = true, sortable = true, sortsItself = true, emptyText = "Nothing to show.", sortKey = "price", sortDown = false }, h, { update = nil, click = "OnDealClick", enter = "OnDealEnter", sort = "OnDealsSorted" })
+    { key = "icon", title = "", width = 24, minWidth = 0, justify = "LEFT", kind = "icon", sortable = true },
+    { key = "item", title = "Item", width = 0, minWidth = 0, justify = "LEFT", kind = "item", sortable = true },
+    { key = "seller", title = "Seller", width = 80, minWidth = 0, justify = "LEFT", kind = "text", sortable = true },
+    { key = "count", title = "Qty", width = 40, minWidth = 0, justify = "RIGHT", kind = "text", sortable = true },
+    { key = "price", title = "Price", width = 110, minWidth = 0, justify = "RIGHT", kind = "money", sortable = true },
+  }, { rowHeight = 18, headerHeight = 20, font = "GameFontHighlightSmall", headerFont = "GameFontNormalSmall", stripes = true, selectable = true, backdrop = true, sortable = true, sortsItself = true, emptyText = "Nothing to show.", barRoom = 12, fit = "share", sortKey = "price", sortDown = false }, h, { update = nil, click = "OnDealClick", enter = "OnDealEnter", sort = "OnDealsSorted" })
 
   -- prices (ScrollList)
   f.prices = CreateFrame("Frame", nil, f.window)
   f.prices:SetSize(300, 250)
   f.prices:SetPoint("TOPRIGHT", f.window, "TOPRIGHT", -12, -32)
-  MakeScrollList(f.prices, 18, "GameFontHighlightSmall", { stripes = true, selectable = true, backdrop = true, items = true }, h, nil, nil)
+  MakeScrollList(f.prices, 18, "GameFontHighlightSmall", { stripes = true, selectable = true, backdrop = true, items = true, barRoom = 12, emptyText = "" }, h, nil, nil)
 
   -- graph (Custom)
   f.graph = CreateFrame("Frame", nil, f.window)

@@ -89,7 +89,9 @@ filled in `OnRowUpdate`; item rows with icon, quality colour and value); a
 Table does the same under headings that sort (`f.deals:SetData(items)`,
 cells by column key, kinds text, icon, money and item; `OnRowClick`,
 `OnRowEnter` for tooltips, `OnSortChanged`); a Money has `:SetMoney(copper)`;
-a Custom calls your `builder` handler with its frame; dropdowns open a menu (`:SetValue`, `:GetValue`,
+a Custom calls your `builder` handler with its frame; layouts can have
+named states (which widgets show, which texts change), switched with
+`f:SetState(name)` and drawn with the canvas's state picker; dropdowns open a menu (`:SetValue`, `:GetValue`,
 `:SetItems`). The code is Lua 5.1 and sets no globals except the frame
 names you give.
 

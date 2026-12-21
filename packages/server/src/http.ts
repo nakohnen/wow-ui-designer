@@ -297,6 +297,8 @@ function renderOptions(q: URLSearchParams): RenderOptions {
   if (bg === "dark" || bg === "checker" || bg === "none") opts.background = bg;
   const guides = q.get("guides");
   if (guides !== null) opts.guides = guides !== "0" && guides !== "false";
+  const state = q.get("state");
+  if (state) opts.state = state;
   return opts;
 }
 
