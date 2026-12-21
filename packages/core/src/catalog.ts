@@ -49,6 +49,13 @@ export const GRIP_INSET = 2;
 /** The width of a ScrollList's scroll bar. */
 export const SCROLLBAR_WIDTH = 10;
 
+/** An item button's size in the game's bags and character window (ItemSlot's size, ItemGrid's slotSize). */
+export const ITEM_SLOT_SIZE = 37;
+/** The gap between two slots of an ItemGrid (the game's bags: 4). */
+export const ITEM_SLOT_SPACING = 4;
+/** The empty bag slot's texture (an ItemSlot's and an ItemGrid's emptyTexture default). */
+export const EMPTY_SLOT_TEXTURE = "Interface\\PaperDoll\\UI-Backpack-EmptySlot";
+
 const p = (name: string, type: PropSpec["type"], def: unknown, description: string, options?: string[]): PropSpec =>
   options ? { name, type, default: def, options, description } : { name, type, default: def, description };
 
@@ -331,6 +338,53 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
       ...frameCommon,
     ],
     scripts: [...showScripts, "OnSizeChanged", "OnUpdate", ...mouseScripts, "OnMouseWheel"],
+  },
+  ItemSlot: {
+    type: "ItemSlot",
+    description:
+      "One item button as the game's bags and character window show it: the empty-slot texture, the item's icon, a quality-coloured border (uncommon and better), " +
+      "the stack count at the bottom right and a small note at the top left (an item level). f.<id>:SetItem(item, count, quality): item is an item id (its icon comes from the game), " +
+      "an icon (path or file id) or { id =, icon =, link =, count =, quality = }; nil (or :Clear()) shows the empty slot. :SetNote(text), :SetSelected(on), :SetEmptyTexture(path), :GetItem().",
+    defaultSize: { w: ITEM_SLOT_SIZE, h: ITEM_SLOT_SIZE },
+    canHaveChildren: false,
+    props: [
+      p("emptyTexture", "texture", EMPTY_SLOT_TEXTURE, "What an empty slot shows: the bag's empty slot, or a character window slot (Interface\\PaperDoll\\UI-PaperDoll-Slot-Head, ...)."),
+      p("sample", "string", "", "In the editor only: the item drawn in it, \"Name;quality;count;icon\" (quality 0-7, all but the name optional); empty: the empty slot."),
+      p("note", "string", "", "A small text at its top left (an item level); f.<id>:SetNote(text) changes it."),
+      p("border", "boolean", true, "A border in the item quality's colour (uncommon and better), as the game's bags."),
+      p("selected", "boolean", false, "Drawn lit (the game's checked glow), as a chosen item; f.<id>:SetSelected(on)."),
+      fontProp("NumberFontNormal"),
+      p("noteFont", "font", "NumberFontNormalSmall", "The note's font.", FONT_NAMES),
+      tooltip,
+      ...frameCommon,
+    ],
+    scripts: ["OnClick", ...mouseScripts, "OnDragStart", "OnDragStop", "OnReceiveDrag", ...showScripts],
+  },
+  ItemGrid: {
+    type: "ItemGrid",
+    description:
+      "A bag: a grid of item slots (ItemSlot's look) as many columns as fit its width, as many rows as fit its height, scrolling by rows with the mouse wheel and a scroll bar beside them. " +
+      "f.<id>:SetData(items, empty): the items (each as ItemSlot:SetItem takes it: an id, an icon or { id =, icon =, link =, count =, quality = }), then `empty` empty slots after them. " +
+      "OnSlotUpdate fills a slot further, OnSlotClick, OnSlotEnter for a tooltip (leaving hides it), OnSlotDragStart and OnSlotDragStop for dragging; a clicked item stays marked (matched by itself or its key). " +
+      ":GetData(), :GetSelected(), :SetSelected(item). emptyText shows when there are no items.",
+    defaultSize: { w: 220, h: 160 },
+    canHaveChildren: false,
+    props: [
+      p("slotSize", "number", ITEM_SLOT_SIZE, "Each slot's width and height."),
+      p("spacing", "number", ITEM_SLOT_SPACING, "The gap between two slots."),
+      p("samples", "stringList", [], "In the editor only: the items drawn, \"Name;quality;count;icon\"; empty: made-up items."),
+      p("sampleRows", "rows", "fill", "In the editor only: how many sample items are drawn. fill: every slot that fits (less sampleEmpty); a number: that many (0: none, as SetData({}) shows it, with emptyText); samples: as many as samples has."),
+      p("sampleEmpty", "number", 0, "In the editor only: empty slots drawn after the sample items (SetData's second value)."),
+      p("emptyText", "string", "Nothing to show.", "Shown at the top left when there are no items."),
+      p("emptyTexture", "texture", EMPTY_SLOT_TEXTURE, "What an empty slot shows."),
+      p("border", "boolean", true, "Quality-coloured borders on the items (uncommon and better)."),
+      fontProp("NumberFontNormal"),
+      barRoomProp,
+      p("selectable", "boolean", true, "A clicked item stays marked."),
+      p("backdrop", "boolean", false, "A dark background behind the slots."),
+      ...frameCommon,
+    ],
+    scripts: ["OnSlotUpdate", "OnSlotClick", "OnSlotEnter", "OnSlotDragStart", "OnSlotDragStop", ...showScripts, "OnSizeChanged", "OnEnter", "OnLeave"],
   },
   GameFrame: {
     type: "GameFrame",

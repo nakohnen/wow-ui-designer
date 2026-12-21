@@ -137,7 +137,7 @@ for _, t in ipairs(ns.questions.list[1].texts) do io.write(#t, " ") end`;
 
   it("has the ready-made sets, all valid questions", () => {
     const sets = questionSets();
-    expect(Object.keys(sets).sort()).toEqual(["fonts", "gameFrames", "globals", "templates"]);
+    expect(Object.keys(sets).sort()).toEqual(["fonts", "gameFrames", "globals", "itemSlots", "templates"]);
     expect(sets.gameFrames.questions).toHaveLength(13);
     const dir = scratchAddon();
     for (const s of Object.values(sets)) writeQuestions(dir, s.questions);
@@ -201,6 +201,8 @@ describe.skipIf(!hasLua)("the addon, end to end in the mock", () => {
       { type: "font", font: "GameFontNormal", texts: ["Save", "Auction House"] },
       { type: "global", names: ["EventUtil.ContinueOnAddOnLoaded", "NoSuch.Thing", "UISpecialFrames"] },
       { type: "atlas", names: ["auctionhouse-nav-button", "nope"] },
+      { type: "texture", id: "texture:slots", paths: ["Interface\\PaperDoll\\UI-PaperDoll-Slot-Head", "Interface\\Nope\\Missing"] },
+      { type: "object", id: "object:model", frameType: "PlayerModel", names: ["SetUnit", "NoSuchMethod"] },
       { type: "layout", id: "layout:Check", layout: l.name, root: l.root, hash: luaHash(lua), screenshot: true },
     ]);
     if (process.env.WRITE_ORACLE_FIXTURES) {
@@ -233,6 +235,11 @@ describe.skipIf(!hasLua)("the addon, end to end in the mock", () => {
     const at = Object.values(ans).find((x) => x.type === "atlas") as any;
     expect(at.atlases[0]).toMatchObject({ name: "auctionhouse-nav-button", exists: true, width: 136 });
     expect(at.atlases[1]).toEqual({ name: "nope", exists: false });
+    expect((ans["texture:slots"] as any).textures).toEqual([
+      { path: "Interface\\PaperDoll\\UI-PaperDoll-Slot-Head", set: true, fileId: 136516, exists: true },
+      { path: "Interface\\Nope\\Missing", set: true, exists: false },
+    ]);
+    expect(ans["object:model"]).toMatchObject({ exists: true, objectType: "PlayerModel", methods: [{ name: "SetUnit", type: "function" }, { name: "NoSuchMethod", type: "nil" }] });
     const lay = ans["layout:Check"];
     expect(lay.hash).toBe(luaHash(lua));
     expect((lay.screenshot as any).taken).toBe(true);

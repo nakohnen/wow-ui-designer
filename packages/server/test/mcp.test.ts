@@ -64,6 +64,29 @@ describe("MCP tools", () => {
     expect(lua).toContain('MakeRegion(f.auctionHouse, "Tabs.#last"');
   });
 
+  it("builds a bag (ItemGrid) and an ItemSlot over MCP, binds their slot and drag scripts, renders and generates", async () => {
+    const cat = textOf(await call("catalog", { type: "ItemGrid" }));
+    expect(cat).toContain('"name": "slotSize"');
+    expect(cat).toContain("OnSlotDragStart");
+    expect((await call("create_layout", { name: "Bags" })).isError).toBeFalsy();
+    const add = await call("add_widget", { name: "Bags", type: "ItemGrid", parent: "window", id: "bag", props: { sampleEmpty: 4 } });
+    expect(add.isError).toBeFalsy();
+    expect((await call("add_widget", { name: "Bags", type: "ItemSlot", parent: "window", id: "head", anchors: [{ point: "TOPLEFT", x: 12, y: -30 }], props: { emptyTexture: "Interface\\PaperDoll\\UI-PaperDoll-Slot-Head" } })).isError).toBeFalsy();
+    for (const [id, script, handler] of [["bag", "OnSlotClick", "OnBagClick"], ["bag", "OnSlotDragStart", "OnBagDrag"], ["head", "OnReceiveDrag", "OnHeadDrop"]]) {
+      expect((await call("set_script", { name: "Bags", id, script, handler })).isError).toBeFalsy();
+    }
+    expect(textOf(await call("validate", { name: "Bags" }))).toContain("No issues.");
+    const pic = await call("render", { name: "Bags" });
+    expect((pic.content as Content[]).some((c) => c.type === "image")).toBe(true);
+    const lua = textOf(await call("generate_lua", { name: "Bags" }));
+    expect(lua).toContain("MakeItemGrid(f.bag, { slotSize = 37, spacing = 4");
+    expect(lua).toContain('click = "OnBagClick"');
+    expect(lua).toContain('drag = "OnBagDrag"');
+    expect(lua).toContain("MakeItemSlot(f.head");
+    expect(lua).toContain('f.head:SetScript("OnReceiveDrag"');
+    expect(lua).toContain("function H.OnBagDrag(self, slot, data, index, button)");
+  });
+
   it("builds a Table, a Money and a Custom over MCP and renders without guides", async () => {
     const cat = textOf(await call("catalog", { type: "Table" }));
     expect(cat).toContain('"name": "columns"');

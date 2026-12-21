@@ -238,6 +238,17 @@ export function validate(layout: Layout): Issue[] {
         if (typeof n === "number" && (n < 0 || (k === "rowHeight" && n < 4))) err(`${k} must be ${k === "rowHeight" ? "4" : "0"} or more.`, key);
       }
     }
+    if (w.type === "ItemGrid") {
+      const size = w.props.slotSize, sp = w.props.spacing;
+      if (size !== undefined && !(typeof size === "number" && size >= 8)) err("slotSize must be a number, 8 or more.", key);
+      if (sp !== undefined && !(typeof sp === "number" && sp >= 0)) err("spacing must be a number, 0 or more.", key);
+      const se = w.props.sampleEmpty;
+      if (se !== undefined && !(typeof se === "number" && se >= 0)) err("sampleEmpty must be a number, 0 or more.", key);
+    }
+    if (w.type === "ItemGrid" || w.type === "ItemSlot") {
+      const t = w.props.emptyTexture;
+      if (t !== undefined && typeof t !== "string" && typeof t !== "number") err("emptyTexture must be a texture path or a file id.", key);
+    }
     if (w.type === "Custom") {
       const b = w.props.builder;
       if (typeof b === "string" && b !== "" && !isIdentifier(b)) err("builder must be a handler's name (a Lua identifier).", key);

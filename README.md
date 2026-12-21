@@ -19,8 +19,10 @@ A layout is a JSON file (`<name>.layout.json`): a tree of widgets under one
 root, each placed with the game's anchors (`SetPoint`). The widget types are
 Window, Frame, Button, CheckButton, EditBox, Text, Texture, ScrollList,
 Slider, StatusBar, Tabs, Dropdown, Table (columns, sortable headings),
-Money (copper as gold, silver, copper) and Custom (a frame your addon draws
-into: graphs, buttons made at run time), and for the game's own windows
+Money (copper as gold, silver, copper), Custom (a frame your addon draws
+into: graphs, buttons made at run time), ItemSlot (the game's item button:
+empty-slot texture, icon, quality border, stack count) and ItemGrid (a bag of
+them that scrolls), and for the game's own windows
 GameFrame, ResizeGrip and GameTab. Their properties, defaults and scripts
 are in the catalog (`CATALOG` in the core, `catalog()` over MCP).
 
@@ -88,7 +90,9 @@ rows and scrolls with the wheel and its bar (`f.list:SetData(items)`, rows
 filled in `OnRowUpdate`; item rows with icon, quality colour and value); a
 Table does the same under headings that sort (`f.deals:SetData(items)`,
 cells by column key, kinds text, icon, money and item; `OnRowClick`,
-`OnRowEnter` for tooltips, `OnSortChanged`); a Money has `:SetMoney(copper)`;
+`OnRowEnter` for tooltips, `OnSortChanged`); an ItemSlot has
+`:SetItem(item, count, quality)` and an ItemGrid `:SetData(items, empty)`
+(`OnSlotClick`, `OnSlotEnter`, `OnSlotDragStart`, `OnSlotDragStop`); a Money has `:SetMoney(copper)`;
 a Custom calls your `builder` handler with its frame; layouts can have
 named states (which widgets show, which texts change), switched with
 `f:SetState(name)` and drawn with the canvas's state picker; dropdowns open a menu (`:SetValue`, `:GetValue`,
@@ -129,7 +133,7 @@ The designer's assumptions about the game (window sizes, tabs, templates,
 fonts and text widths, what exists on this client) can be checked in the
 game with **Oracle** (`addon/Oracle`), a small addon for this project's
 own development, never published. It answers a fixed set of questions
-(frame, template, font, global, atlas, layout, screenshot) and runs no Lua
+(frame, template, font, global, atlas, texture, object, layout, screenshot) and runs no Lua
 sent to it; the answers hold no character, account, guild or realm names.
 
 Link it into the game once, then restart the game (the game reads an
@@ -148,7 +152,7 @@ The loop, over MCP:
 
 1. `oracle_ask` writes questions into `addon/Oracle/Questions.lua` (or a
    ready-made set from `addon/questions/`: `gameFrames`, `fonts`,
-   `templates`, `globals`); `oracle_check_layout(name)` writes the layout's
+   `templates`, `globals`, `itemSlots`); `oracle_check_layout(name)` writes the layout's
    generated Lua into `Previews.lua` and asks Oracle to build and measure it.
 2. In the game: `/reload`. Oracle answers after loading (out of combat;
    chat says "answered N questions"). `/oracle` shows what's waiting and

@@ -191,3 +191,30 @@ test("drop a Table, see its sample rows, add a column in the inspector", async (
   expect(sent[1][0]).toMatchObject({ op: "setProps", id, props: { columns: expect.arrayContaining([{ key: "col4", title: "Column" }]) } });
   await page.screenshot({ path: `${SHOTS}/7-table.png` });
 });
+
+test("drop an ItemGrid and an ItemSlot, see the bag's sample items", async ({ page }) => {
+  const { sent } = await mockServer(page);
+  await page.goto("/#/Main");
+  await expect(page.getByTestId("tree-window")).toBeVisible();
+  await expect(page.locator(".live.on")).toBeVisible();
+
+  const v = await view(page);
+  const canvasBox = (await page.getByTestId("canvas").boundingBox())!;
+  await page
+    .locator('.palette-item[data-type="ItemGrid"]')
+    .dragTo(page.getByTestId("canvas"), { targetPosition: { x: v.px(483 + 200) - canvasBox.x, y: v.py(234 + 150) - canvasBox.y } });
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0][0]).toMatchObject({ op: "add", widget: { type: "ItemGrid", parent: "window" } });
+  const id = sent[0][0].widget.id as string;
+  // made-up items: a quality border on the uncommon ones, stack counts
+  const grid = page.locator(`.stage g[data-id="${id}"]`);
+  await expect(grid.locator('rect[stroke="#1eff00"]').first()).toBeAttached();
+  await expect(grid.getByText("20", { exact: true }).first()).toBeAttached();
+
+  await page
+    .locator('.palette-item[data-type="ItemSlot"]')
+    .dragTo(page.getByTestId("canvas"), { targetPosition: { x: v.px(483 + 30) - canvasBox.x, y: v.py(234 + 40) - canvasBox.y } });
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1][0]).toMatchObject({ op: "add", widget: { type: "ItemSlot", size: { w: 37, h: 37 } } });
+  await page.screenshot({ path: `${SHOTS}/8-item-grid.png` });
+});

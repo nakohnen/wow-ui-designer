@@ -47,20 +47,28 @@ export type WidgetType =
   // lists and addon-drawn parts:
   | "Table"        // a list with column headings (sortable), a fixed row pool and a scroll bar beside the rows
   | "Money"        // a FontString showing copper as gold, silver and copper (coin colours or coin icons)
-  | "Custom";      // a plain frame the addon draws into (a graph, run-time buttons): the editor draws a placeholder
+  | "Custom"       // a plain frame the addon draws into (a graph, run-time buttons): the editor draws a placeholder
+  // items as the game's bags and character window show them:
+  | "ItemSlot"     // one item button: an empty-slot texture, the item's icon, a quality border, a stack count
+  | "ItemGrid";    // a bag: a grid of ItemSlots (columns from its width) that scrolls by rows
 
 /** Script names a widget can react to; which ones each type allows is in the catalog. */
 export type ScriptName =
   | "OnClick" | "OnEnter" | "OnLeave" | "OnShow" | "OnHide"
   | "OnMouseDown" | "OnMouseUp" | "OnMouseWheel" | "OnDragStart" | "OnDragStop"
   | "OnTextChanged" | "OnEnterPressed" | "OnEscapePressed" | "OnEditFocusGained" | "OnEditFocusLost"
-  | "OnValueChanged" | "OnUpdate" | "OnSizeChanged"
+  | "OnValueChanged" | "OnUpdate" | "OnSizeChanged" | "OnReceiveDrag"
   // generated helpers, not game scripts:
   | "OnTabSelected"   // Tabs: (self, index, panel)
   | "OnRowClick"      // ScrollList, Table: (self, row, data, index, button)
   | "OnRowUpdate"     // ScrollList, Table: (self, row, data, index), fill a row from data
   | "OnRowEnter"      // Table: (self, row, data, index), the mouse is over a row (a tooltip); leaving hides GameTooltip
   | "OnSortChanged"   // Table: (self, column, descending), a heading was clicked
+  | "OnSlotUpdate"    // ItemGrid: (self, slot, data, index), fill a slot further from data
+  | "OnSlotClick"     // ItemGrid: (self, slot, data, index, button), an item's slot was clicked
+  | "OnSlotEnter"     // ItemGrid: (self, slot, data, index), the mouse is over an item (a tooltip); leaving hides GameTooltip
+  | "OnSlotDragStart" // ItemGrid: (self, slot, data, index, button), an item's slot is dragged
+  | "OnSlotDragStop"  // ItemGrid: (self, slot, data, index), the mouse let go of a dragged slot
   | "OnSelect"        // Dropdown: (self, value, text)
   | "OnResized"       // ResizeGrip: (self, width, height), after a drag ends
   | "OnAttached";     // GameFrame: (self), once the additions to the game frame are built

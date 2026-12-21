@@ -35,6 +35,7 @@ export const FONTS: Record<string, FontStyle> = {
   GameFontGreen: { size: 12, color: "#19ff19", shadow: true },
   GameFontGreenSmall: { size: 10, color: "#19ff19", shadow: true },
   NumberFontNormal: { size: 14, color: "#ffffff", shadow: false, outline: true },
+  NumberFontNormalSmall: { size: 12, color: "#ffffff", shadow: false, outline: true },
   ChatFontNormal: { size: 14, color: "#ffffff", shadow: true },
 };
 

@@ -24,7 +24,7 @@ local QUIET = {
   "RegisterForClicks", "SetNormalTexture", "SetHighlightTexture", "SetPushedTexture", "SetJustifyV",
   "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetOrientation", "SetValueStep", "SetObeyStepOnDrag",
   "SetStatusBarTexture", "SetStatusBarColor", "SetVertexColor", "SetRotation", "SetBackdropColor",
-  "EnableMouseWheel", "StartMoving", "SetHitRectInsets",
+  "EnableMouseWheel", "StartMoving", "SetHitRectInsets", "SetBlendMode",
 }
 for _, name in ipairs(QUIET) do Methods[name] = function() end end
 

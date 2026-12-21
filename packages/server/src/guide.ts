@@ -85,6 +85,22 @@ ScrollList scrolls its rows (fill them in an \`OnRowUpdate\` handler).
   time). The picture shows a placeholder with its \`label\`; the code calls
   the handler named in \`builder\` with \`(frame, f)\`; bind OnSizeChanged to
   redraw when it's resized.
+- **ItemSlot**: one item button as the game's bags and character window
+  draw it: \`emptyTexture\` when empty (the bag's empty slot, or
+  \`Interface\\PaperDoll\\UI-PaperDoll-Slot-Head\` and the other slots), the
+  item's icon, a quality-coloured border, the stack count and a small
+  \`note\` (an item level). The code calls \`f.<id>:SetItem(item, count,
+  quality)\` (an item id, an icon, or \`{ id, icon, link, count, quality }\`;
+  nil empties it), \`:SetNote\`, \`:SetSelected\`. \`sample\`
+  ("Name;quality;count") is what the picture draws in it. Scripts include
+  OnDragStart, OnDragStop and OnReceiveDrag.
+- **ItemGrid**: a bag: slots of \`slotSize\` (37) \`spacing\` (4) apart, as
+  many columns as fit its width, scrolling by rows. \`f.<id>:SetData(items,
+  empty)\` shows the items, then \`empty\` empty slots; \`OnSlotClick\`,
+  \`OnSlotEnter\` (a tooltip), \`OnSlotUpdate\`, \`OnSlotDragStart\`,
+  \`OnSlotDragStop\`; a clicked item stays marked (the same table or key).
+  The picture fills it with \`samples\` (or made-up items) and
+  \`sampleEmpty\` empty slots.
 - Any text may carry the game's codes: \`|cffff2020red|r\` colours a part,
   \`|TInterface\\Buttons\\Arrow-Up-Up:12:12|t\` puts a texture in it (coins and
   arrows are drawn, other textures as a small box), \`||\` is a bar.

@@ -3,7 +3,7 @@
 
 export const HELPER_ORDER = [
   "Call", "AddPanel", "AddTooltip", "MakeMovable", "MakeDraggable", "MakeResizable", "CloseOnEscape",
-  "MakeTextArea", "MakeSlider", "MakeStatusBar", "MakeTabs", "FormatMoney", "ShowItem", "MakeScrollList", "MakeTable", "MakeDropdown", "MakeStates",
+  "MakeTextArea", "MakeSlider", "MakeStatusBar", "MakeTabs", "FormatMoney", "ShowItem", "MakeScrollList", "MakeTable", "MakeItemSlot", "MakeItemGrid", "MakeDropdown", "MakeStates",
   "WhenFrameExists", "GameObject", "MakeRegion", "MakeGrip", "AddGameTab",
 ] as const;
 export type HelperName = (typeof HELPER_ORDER)[number];
@@ -14,6 +14,8 @@ export const HELPER_NEEDS: Partial<Record<HelperName, HelperName[]>> = {
   MakeTabs: ["Call"],
   MakeScrollList: ["Call", "AddPanel", "ShowItem", "FormatMoney"],
   MakeTable: ["Call", "AddPanel", "ShowItem", "FormatMoney"],
+  MakeItemSlot: ["ShowItem"],
+  MakeItemGrid: ["Call", "AddPanel", "MakeItemSlot"],
   MakeDropdown: ["Call", "AddPanel"],
   MakeRegion: ["GameObject"],
   MakeStates: ["FormatMoney"],
@@ -762,6 +764,261 @@ local function MakeTable(t, columns, opts, h, on)
   if opts.sortKey and opts.sortKey ~= "" then t:SetSort(opts.sortKey, opts.sortDown) end
 end`,
 
+  MakeItemSlot: `-- An item button as the game's bags show it: b.empty (the empty slot's
+-- texture), b.icon, b.border (the quality's colour, uncommon and better),
+-- b.count (bottom right), b.note (top left), b.mark (lit when selected).
+-- b:SetItem(item, count, quality): an item id (its icon from the game), an
+-- icon (path or file id) or { id =, icon =, link =, count =, quality = };
+-- nil empties it. b:Clear(), b:SetNote(text), b:SetSelected(on),
+-- b:SetEmptyTexture(path), b:GetItem().
+local SLOT_QUESTION = "Interface\\\\Icons\\\\INV_Misc_QuestionMark"
+local function ItemIcon(id)
+  local icon
+  if C_Item and C_Item.GetItemIconByID then icon = C_Item.GetItemIconByID(id) end
+  if not icon and GetItemIcon then icon = GetItemIcon(id) end
+  if not icon and GetItemInfo then icon = select(10, GetItemInfo(id)) end
+  return icon or SLOT_QUESTION
+end
+local function ItemQuality(id)
+  if C_Item and C_Item.GetItemQualityByID then
+    local q = C_Item.GetItemQualityByID(id)
+    if q then return q end
+  end
+  if GetItemInfo then return (select(3, GetItemInfo(id))) end
+end
+local function MakeItemSlot(b, opts)
+  b.empty = b:CreateTexture(nil, "BACKGROUND")
+  b.empty:SetAllPoints(b)
+  b.empty:SetTexture(opts.emptyTexture)
+  b.icon = b:CreateTexture(nil, "BORDER")
+  b.icon:SetAllPoints(b)
+  b.icon:Hide()
+  b.border = b:CreateTexture(nil, "ARTWORK")
+  b.border:SetAllPoints(b)
+  b.border:SetTexture("Interface\\\\Common\\\\WhiteIconFrame")
+  b.border:Hide()
+  b.mark = b:CreateTexture(nil, "OVERLAY")
+  b.mark:SetAllPoints(b)
+  b.mark:SetTexture("Interface\\\\Buttons\\\\CheckButtonHilight")
+  b.mark:SetBlendMode("ADD")
+  b.mark:Hide()
+  b.count = b:CreateFontString(nil, "OVERLAY", opts.countFont)
+  b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
+  b.count:SetJustifyH("RIGHT")
+  b.note = b:CreateFontString(nil, "OVERLAY", opts.noteFont or opts.countFont)
+  b.note:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2)
+  b.note:SetJustifyH("LEFT")
+  b:SetHighlightTexture("Interface\\\\Buttons\\\\ButtonHilight-Square", "ADD")
+  b:SetPushedTexture("Interface\\\\Buttons\\\\UI-Quickslot-Depress")
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b:RegisterForDrag("LeftButton")
+
+  function b:SetItem(item, count, quality)
+    self.item = item
+    local icon, id
+    if type(item) == "table" then
+      id, icon = tonumber(item.id), item.icon
+      if count == nil then count = item.count end
+      if quality == nil then quality = item.quality end
+    elseif type(item) == "number" then
+      id = item
+    elseif item ~= nil then
+      icon = item
+    end
+    if id and not icon then icon = ItemIcon(id) end
+    if id and quality == nil then quality = ItemQuality(id) end
+    self.empty:SetShown(item == nil)
+    self.icon:SetTexture(icon or SLOT_QUESTION)
+    self.icon:SetShown(item ~= nil)
+    count = tonumber(count)
+    self.count:SetText(count and count > 1 and tostring(count) or "")
+    quality = tonumber(quality)
+    if item ~= nil and opts.border and quality and quality >= 2 then
+      self.border:SetVertexColor(QualityColor(quality))
+      self.border:Show()
+    else
+      self.border:Hide()
+    end
+  end
+  function b:Clear() self:SetItem(nil) end
+  function b:GetItem() return self.item end
+  function b:SetNote(text) self.note:SetText(text or "") end
+  function b:SetSelected(on)
+    self.selected = on and true or false
+    self.mark:SetShown(self.selected)
+  end
+  function b:SetEmptyTexture(path) self.empty:SetTexture(path) end
+  b:SetItem(nil)
+end`,
+
+  MakeItemGrid: `-- A bag: a grid of item slots (MakeItemSlot) of opts.slotSize, opts.spacing
+-- apart, as many columns as fit its width (less opts.barRoom for the scroll
+-- bar beside them) and rows as fit its height; the wheel and the bar scroll
+-- it by rows. g:SetData(items, empty) shows the items (each as SetItem takes
+-- it), then empty slots. on.update(g, slot, item, index) fills a slot
+-- further, on.click(g, slot, item, index, button), on.enter(g, slot, item,
+-- index) for a tooltip (leaving hides GameTooltip), on.drag(g, slot, item,
+-- index, button) and on.dragStop(g, slot, item, index). A clicked item
+-- stays marked (opts.selectable; the same table, or the same key).
+-- g:GetData(), g:GetSelected(), g:SetSelected(item), g:SetOffset(row).
+local function MakeItemGrid(g, opts, h, on)
+  local size, sp, ROOM = opts.slotSize, opts.spacing, opts.barRoom
+  g.data, g.emptyCount, g.offset, g.slots, g.cols, g.rows = {}, 0, 0, {}, 1, 0
+  if opts.backdrop then AddPanel(g, 0, 0, 0, 0.45, 0.23, 0.23, 0.23, 1) end
+
+  -- the scroll bar beside the slots: a plain slider, 0 (top) to the last row offset
+  local bar = CreateFrame("Slider", nil, g)
+  bar:SetOrientation("VERTICAL")
+  bar:EnableMouse(true)
+  bar:SetWidth(10)
+  bar:SetPoint("TOPRIGHT", g, "TOPRIGHT", 0, 0)
+  bar:SetPoint("BOTTOMRIGHT", g, "BOTTOMRIGHT", 0, 0)
+  local track = bar:CreateTexture(nil, "BACKGROUND")
+  track:SetAllPoints(bar)
+  track:SetColorTexture(0, 0, 0, 0.35)
+  local thumb = bar:CreateTexture(nil, "OVERLAY")
+  thumb:SetColorTexture(0.6, 0.49, 0.24, 0.9)
+  thumb:SetSize(8, 24)
+  bar:SetThumbTexture(thumb)
+  bar:SetMinMaxValues(0, 0)
+  bar:SetValueStep(1)
+  bar:SetValue(0)
+  bar:SetScript("OnValueChanged", function(_, value)
+    if not g.settingBar then g:SetOffset(math.floor(value + 0.5)) end
+  end)
+  bar:Hide()
+  g.scrollBar = bar
+
+  local function Wheel(_, delta) g:SetOffset(g.offset - delta) end
+  g:EnableMouseWheel(true)
+  g:SetScript("OnMouseWheel", Wheel)
+
+  g.empty = g:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  g.empty:SetPoint("TOPLEFT", g, "TOPLEFT", 6, -6)
+  g.empty:SetPoint("RIGHT", g, "RIGHT", -(ROOM + 6), 0)
+  g.empty:SetJustifyH("LEFT")
+  g.empty:SetText(opts.emptyText or "")
+
+  local function MakeSlot()
+    local b = CreateFrame("Button", nil, g)
+    b:SetSize(size, size)
+    MakeItemSlot(b, opts)
+    b:EnableMouseWheel(true)
+    b:SetScript("OnMouseWheel", Wheel)
+    b:SetScript("OnClick", function(self, button)
+      if not self.index then return end
+      if opts.selectable then
+        g.selected = self.data
+        g:Refresh()
+      end
+      Call(h, on.click, g, self, self.data, self.index, button)
+    end)
+    if on.enter then
+      b:SetScript("OnEnter", function(self)
+        if self.index then Call(h, on.enter, g, self, self.data, self.index) end
+      end)
+      b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    if on.drag then
+      b:SetScript("OnDragStart", function(self, button)
+        if self.index then Call(h, on.drag, g, self, self.data, self.index, button) end
+      end)
+    end
+    if on.dragStop then
+      b:SetScript("OnDragStop", function(self)
+        if self.index then Call(h, on.dragStop, g, self, self.data, self.index) end
+      end)
+    end
+    b:Hide()
+    return b
+  end
+
+  local function Same(a, b)
+    if a == nil or b == nil then return false end
+    if a == b then return true end
+    return type(a) == "table" and type(b) == "table" and a.key ~= nil and a.key == b.key
+  end
+
+  -- As many slots as fit (more are made when it grows), then redrawn.
+  function g:Layout()
+    if self.laying then return end
+    self.laying = true
+    local step = size + sp
+    self.cols = math.max(1, math.floor(((self:GetWidth() or 0) - ROOM + sp) / step + 0.000001))
+    self.rows = math.max(0, math.floor(((self:GetHeight() or 0) + sp) / step + 0.000001))
+    for i = #self.slots + 1, self.cols * self.rows do self.slots[i] = MakeSlot() end
+    for i, b in ipairs(self.slots) do
+      local c, r = (i - 1) % self.cols, math.floor((i - 1) / self.cols)
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", self, "TOPLEFT", c * step, -r * step)
+    end
+    self:Refresh()
+    self.laying = false
+  end
+
+  -- Shows the items (kept, not copied), then \`empty\` empty slots.
+  function g:SetData(items, empty)
+    self.data = items or {}
+    self.emptyCount = math.max(0, math.floor(tonumber(empty) or 0))
+    self:Refresh()
+  end
+  function g:GetData() return self.data end
+  function g:GetSelected() return self.selected end
+  function g:SetSelected(item)
+    self.selected = item
+    self:Refresh()
+  end
+
+  local function TotalRows(self)
+    return math.ceil((#self.data + self.emptyCount) / self.cols)
+  end
+
+  -- Scrolls so that row n + 1 is the top row.
+  function g:SetOffset(n)
+    n = math.max(0, math.min(math.floor(n), TotalRows(self) - self.rows))
+    if n ~= self.offset then
+      self.offset = n
+      self:Refresh()
+    end
+  end
+
+  -- Fills the slots from the items at the offset, then the empty slots; the rest hide.
+  function g:Refresh()
+    local last = math.max(0, TotalRows(self) - self.rows)
+    if self.offset > last then self.offset = last end
+    local shown, n = self.cols * self.rows, #self.data
+    for i, b in ipairs(self.slots) do
+      local index = self.offset * self.cols + i
+      if i <= shown and index <= n then
+        local item = self.data[index]
+        b.index, b.data = index, item
+        b:SetItem(item)
+        b:SetSelected(opts.selectable and Same(self.selected, item))
+        Call(h, on.update, self, b, item, index)
+        b:Show()
+      elseif i <= shown and index <= n + self.emptyCount then
+        b.index, b.data = nil, nil
+        b:SetItem(nil)
+        b:SetSelected(false)
+        b:SetNote("")
+        b:Show()
+      else
+        b.index, b.data = nil, nil
+        b:Hide()
+      end
+    end
+    self.empty:SetShown(n == 0)
+    self.settingBar = true
+    bar:SetMinMaxValues(0, last)
+    bar:SetValue(self.offset)
+    self.settingBar = false
+    bar:SetShown(last > 0)
+  end
+
+  g:SetScript("OnSizeChanged", function(self) self:Layout() end)
+  g:Layout()
+end`,
+
   MakeStates: `-- Layout states: f:SetState(name) shows the widgets a state shows (a widget
 -- some state shows is hidden in the others), hides the ones it hides, and
 -- sets its props (text, title, disabled, checked, selected, money, hidden);
@@ -776,7 +1033,8 @@ local function SetStateProp(o, key, v)
   elseif key == "checked" then
     o:SetChecked(v and true or false)
   elseif key == "selected" then
-    if v then o:LockHighlight() else o:UnlockHighlight() end
+    if o.SetSelected then o:SetSelected(v and true or false)
+    elseif v then o:LockHighlight() else o:UnlockHighlight() end
   elseif key == "money" then
     o:SetMoney(v)
   elseif key == "hidden" then

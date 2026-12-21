@@ -16,6 +16,7 @@ import { FONT_BASE64, FONT_FAMILY, type FontStyle, ICON, MISSING_WIDTH, baseline
 import { moneyText, parseItemSample, qualityColor } from "./money.js";
 import { CELL_PAD, barRoom, longestSample, rowIconSize, sampleCell, sampleRowCount, tableGeometry } from "./table.js";
 import { applyState } from "./states.js";
+import { SAMPLE_SLOT_ITEMS, emptySlotLabel, itemGridGeometry } from "./itemGrid.js";
 import { shownText } from "./rects.js";
 import { drawnWidgets } from "./hit.js";
 import { screenOf } from "./model.js";
@@ -509,6 +510,96 @@ function drawCustom(w: Widget, r: Rect): string {
   return s;
 }
 
+// ---------------------------------------------------------------------------
+// item slots
+
+interface SlotLook {
+  item?: ReturnType<typeof parseItemSample>;
+  /** The empty slot's texture (its name is shown faintly, e.g. Head). */
+  emptyTexture?: unknown;
+  note?: string;
+  border?: boolean;
+  selected?: boolean;
+  countFont?: unknown;
+  noteFont?: unknown;
+}
+
+/** One item button: a dark inset square; an item's icon, quality border, count and note; or the empty slot. */
+function drawSlot(r: Rect, look: SlotLook): string {
+  let s = rect(r.x, r.y, r.w, r.h, { fill: "#0b0b0e", stroke: "#3c3a36" });
+  s += rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, { fill: "#000000", fillOpacity: 0.55, stroke: "#000000", strokeOpacity: 0.8 });
+  const it = look.item;
+  if (it) {
+    const inset = 2;
+    s += iconBox(r.x + inset, r.y + inset, r.w - inset * 2, "#2a2a32");
+    if (look.border !== false && it.quality >= 2) s += rect(r.x, r.y, r.w, r.h, { stroke: qualityColor(it.quality), strokeWidth: 1.5, rx: 1 });
+    const count = Number(it.value);
+    if (Number.isFinite(count) && count > 1) {
+      const style = fontStyle(look.countFont ?? "NumberFontNormal");
+      const t = String(count);
+      const tw = measureText(t, style.size);
+      s += drawText(t, style, { x: r.x + r.w - 2 - tw, y: r.y + r.h - 2 - lineHeight(style.size) });
+    }
+  } else {
+    const label = emptySlotLabel(look.emptyTexture);
+    if (label && r.w >= 18) {
+      const style = fontStyle("GameFontDisableSmall");
+      s += drawText(label, { ...style, size: Math.min(style.size, Math.max(6, r.w / 4)) }, { x: r.x + 1, y: r.y, w: r.w - 2, h: r.h, justifyH: "CENTER", wrap: false, color: "#5c5a54" });
+    }
+  }
+  if (look.note) s += drawText(look.note, fontStyle(look.noteFont ?? "NumberFontNormalSmall"), { x: r.x + 2, y: r.y + 1 });
+  if (look.selected) s += rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, { fill: "#ffd100", fillOpacity: 0.12, stroke: "#ffd100", strokeWidth: 2, rx: 2 });
+  return s;
+}
+
+function drawItemSlot(w: Widget, r: Rect): string {
+  const sample = String(prop(w, "sample") ?? "");
+  return drawSlot(r, {
+    item: sample ? parseItemSample(sample) : undefined,
+    emptyTexture: prop(w, "emptyTexture"),
+    note: String(prop(w, "note") ?? ""),
+    border: prop<boolean>(w, "border") !== false,
+    selected: prop<boolean>(w, "selected") === true,
+    countFont: prop(w, "font"),
+    noteFont: prop(w, "noteFont"),
+  });
+}
+
+function drawItemGrid(w: Widget, r: Rect): string {
+  const g = itemGridGeometry(w, r);
+  let s = "";
+  if (prop<boolean>(w, "backdrop") === true) s += rect(r.x, r.y, r.w, r.h, { fill: "#000000", fillOpacity: 0.45, stroke: "#3a3a3a" });
+  const own = (prop<string[]>(w, "samples") ?? []).map(String);
+  const samples = own.length ? own : SAMPLE_SLOT_ITEMS;
+  const fits = g.columns * g.rows;
+  const empty = Math.max(0, Math.floor(Number(prop(w, "sampleEmpty")) || 0));
+  const asked = prop<unknown>(w, "sampleRows");
+  // fill: every slot that fits (less the empty ones); a number: that many; samples: as many as it has
+  const items =
+    typeof asked === "number" && Number.isFinite(asked) ? Math.max(0, Math.floor(asked))
+    : asked === "samples" && own.length ? own.length
+    : Math.max(0, fits - empty);
+  const total = items + empty;
+  if (items === 0) {
+    const text = String(prop(w, "emptyText") ?? "");
+    if (text) s += drawText(text, fontStyle("GameFontDisableSmall"), { x: r.x + 6, y: r.y + 6, w: Math.max(0, r.w - barRoom(w) - 12), justifyH: "LEFT", justifyV: "TOP", wrap: true });
+  }
+  const border = prop<boolean>(w, "border") !== false;
+  const shown = Math.min(total, fits);
+  for (let i = 0; i < shown; i++) {
+    const item = i < items ? parseItemSample(samples[i % samples.length]) : undefined;
+    s += drawSlot(g.slot(i), { item, emptyTexture: prop(w, "emptyTexture"), border, countFont: prop(w, "font") });
+  }
+  // the scroll bar, once there are more rows than fit
+  const rowsNeeded = Math.ceil(total / g.columns);
+  if (items > 0 && rowsNeeded > g.rows && g.bar.h > 0) {
+    s += rect(g.bar.x, g.bar.y, g.bar.w, g.bar.h, { fill: "#000000", fillOpacity: 0.35 });
+    const th = Math.max(16, (g.bar.h * g.rows) / rowsNeeded);
+    s += rect(g.bar.x + 1, g.bar.y + 1, g.bar.w - 2, th - 2, { fill: "#9a7d3e", fillOpacity: 0.9, rx: 2 });
+  }
+  return s;
+}
+
 function fraction(w: Widget): number {
   const lo = Number(prop(w, "min")) || 0, hi = Number(prop(w, "max")) || 0, v = Number(prop(w, "value")) || 0;
   return hi > lo ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0;
@@ -613,6 +704,8 @@ function drawWidget(w: Widget, r: Rect, textHasWidth: boolean, layout: Layout, g
     case "Money": return drawTextWidget(w, r, textHasWidth);
     case "Table": return drawTable(w, r);
     case "Custom": return drawCustom(w, r);
+    case "ItemSlot": return drawItemSlot(w, r);
+    case "ItemGrid": return drawItemGrid(w, r);
     case "Texture": return drawTexture(w, r);
     case "ScrollList": return drawScrollList(w, r);
     case "Slider": return drawSlider(w, r);

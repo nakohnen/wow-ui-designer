@@ -1,6 +1,6 @@
 # WoW UI Designer: the contract between its parts
 
-Draft 0.4, 21 Dec 2026 (0.4: sample rows and empty lists, columns that fit, barRoom, layout states, hidden widgets left out without the guides, Button selected and justifyH; 0.3: Table, Money and Custom widgets, item rows, colour and texture codes in drawn text, more fonts; 0.2: changing the game's own windows; the game's anchor rule; Tabs.tabHeight). A local web app that designs WoW addon windows by drag
+Draft 0.5, 21 Dec 2026 (0.5: ItemSlot and ItemGrid, the game's item buttons and a bag of them, with drag scripts; NumberFontNormalSmall; Oracle's texture and object questions; 0.4: sample rows and empty lists, columns that fit, barRoom, layout states, hidden widgets left out without the guides, Button selected and justifyH; 0.3: Table, Money and Custom widgets, item rows, colour and texture codes in drawn text, more fonts; 0.2: changing the game's own windows; the game's anchor rule; Tabs.tabHeight). A local web app that designs WoW addon windows by drag
 and drop and generates Lua for them, with an MCP server so an LLM can build
 layouts and see pictures of them.
 
@@ -38,7 +38,7 @@ buttons, scroll bars, sliders, bars, dropdowns in the same spirit. Plain,
 not flashy. One bundled open font (OFL, with its licence file) stands in for
 the game's fonts; the font names (`FONTS` in `core/src/font.ts`: the
 GameFont Normal, Highlight, Disable, Red and Green families in their sizes,
-`GameFontNormalHuge`, `NumberFontNormal`, `ChatFontNormal`) map to size and
+`GameFontNormalHuge`, `NumberFontNormal`, `NumberFontNormalSmall`, `ChatFontNormal`) map to size and
 colour (gold `#ffd100` for Normal, white for Highlight, grey for Disable).
 Another font name is a validation warning, not an error: it's drawn as its
 name suggests (Small 10, Large 16, Huge 20; Highlight white, ...) and used as
@@ -101,6 +101,55 @@ also through a state; with what they hold), which are otherwise drawn faint (ren
 - **Custom**: a plain frame; the editor draws a placeholder with its
   `label`; the generated code calls `h.<builder>(frame, f)` once the layout
   is built (a stub is written for it) so the addon draws into it.
+
+## Items: slots and bags
+
+- **ItemSlot** (a Button, default 37 x 37, the game's item button): props
+  `emptyTexture` (default `Interface\PaperDoll\UI-Backpack-EmptySlot`; a
+  character-window slot is `Interface\PaperDoll\UI-PaperDoll-Slot-<Slot>`),
+  `sample` (editor only: `"Name;quality;count;icon"`, empty: the empty
+  slot), `note` (a small text at the top left, e.g. an item level), `border`
+  (quality-coloured border for quality 2 and up), `selected`, `font` (the
+  count's, NumberFontNormal), `noteFont` (NumberFontNormalSmall). Scripts:
+  OnClick, OnEnter, OnLeave, OnMouseDown, OnMouseUp, OnDragStart,
+  OnDragStop, OnReceiveDrag, OnShow, OnHide. The drawing: a dark inset
+  square; with a sample, an icon placeholder, the border, the count at the
+  bottom right when above 1, the note; empty, the texture's slot name
+  faintly (Head); selected, a gold glow. The Lua (`MakeItemSlot`):
+  textures `b.empty`, `b.icon`, `b.border`
+  (`Interface\Common\WhiteIconFrame`, tinted), `b.mark`
+  (`Interface\Buttons\CheckButtonHilight`, ADD), font strings `b.count`
+  and `b.note`, the game's highlight and pushed textures, clicks on both
+  buttons, drag on the left one; `b:SetItem(item, count, quality)` (an item
+  id: its icon through `C_Item.GetItemIconByID`, else `GetItemIcon`, else
+  `GetItemInfo`, else the question mark, its quality through
+  `C_Item.GetItemQualityByID` or `GetItemInfo`; an icon path or file id; or
+  `{ id, icon, link, count, quality }`; nil: empty), `b:Clear()`,
+  `b:GetItem()`, `b:SetNote(text)`, `b:SetSelected(on)` (a state's
+  `selected` calls it), `b:SetEmptyTexture(path)`.
+- **ItemGrid** (a Frame, a bag): props `slotSize` (37), `spacing` (4),
+  `samples`, `sampleRows` (fill | a number | samples: how many sample
+  items), `sampleEmpty` (empty slots drawn after them), `emptyText`,
+  `emptyTexture`, `border`, `font`, `barRoom` (12), `selectable` (true),
+  `backdrop` (false). Geometry (`itemGridGeometry`, `itemGrid.ts`): columns
+  = max(1, floor((width − barRoom + spacing) / (slotSize + spacing))), rows
+  = floor((height + spacing) / (slotSize + spacing)); slot i at column i mod
+  columns, row floor(i / columns), from the top left; the scroll bar, 10
+  wide, at the right edge, shown when the rows needed exceed the rows that
+  fit. The Lua (`MakeItemGrid`): a pool of ItemSlots (more made when it
+  grows, placed again on every OnSizeChanged); `g:SetData(items, empty)`
+  shows the items then `empty` empty slots; the wheel and the bar scroll by
+  rows (`g:SetOffset(row)`); `emptyText` (`g.empty`) shows when there are no
+  items; scripts `OnSlotUpdate (self, slot, data, index)`, `OnSlotClick
+  (…, button)`, `OnSlotEnter` (leaving hides GameTooltip), `OnSlotDragStart
+  (…, button)`, `OnSlotDragStop`; only item slots call them (empty slots
+  don't); a clicked item stays marked while `selectable`, matched by the
+  same table or the same `key`; `g:GetData()`, `g:GetSelected()`,
+  `g:SetSelected(item)`.
+
+Dragging an item between an addon's own frames is the addon's: the slots
+only report OnDragStart/OnDragStop (OnReceiveDrag fires only for the game's
+cursor, which an addon showing other characters' items mustn't use).
 
 ## Coordinates
 

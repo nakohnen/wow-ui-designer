@@ -299,7 +299,7 @@ local TEMPLATES = {
 M.TEMPLATES = TEMPLATES
 
 local KNOWN_TYPES = { Frame = true, Button = true, CheckButton = true, EditBox = true, Slider = true,
-                      StatusBar = true, ScrollFrame = true }
+                      StatusBar = true, ScrollFrame = true, PlayerModel = true }
 
 function M.CreateFrame(otype, name, parent, template)
   if not KNOWN_TYPES[otype] then error("uimock: unknown frame type " .. tostring(otype), 2) end
@@ -607,7 +607,15 @@ function Methods:GetStringHeight() local f = FontOf(self); return f and f.size o
 function Methods:GetFontString() return self.fontString end
 function Methods:GetAtlas() return self.atlas end
 function Methods:SetAtlas(a) self.atlas = a end
-function Methods:GetTextureFileID() return type(self.texture) == "number" and self.texture or nil end
+-- the game's texture files the mock has (a path's file id; any other path is missing)
+M.textureFiles = { ["interface\\paperdoll\\ui-paperdoll-slot-head"] = 136516 }
+function Methods:GetTextureFileID()
+  if type(self.texture) == "number" then return self.texture end
+  if type(self.texture) == "string" then return M.textureFiles[self.texture:lower()] end
+  return nil
+end
+-- a model's (PlayerModel)
+function Methods:SetUnit(unit) self.unit = unit end
 function Methods:GetTexture() return self.texture end
 function Methods:GetTexCoord() return 0, 0, 0, 1, 1, 0, 1, 1 end
 function Methods:GetVertexColor() return 1, 1, 1, 1 end

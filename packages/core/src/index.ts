@@ -5,13 +5,14 @@
 
 export * from "./types.js";
 export { CATALOG, WIDGET_TYPES, TEMPLATES, TAB_ROW_HEIGHT, SCROLLBAR_WIDTH, GRIP_SIZE, prop, propSpec, isRegion, isTextLike, defaultSizeOf, tabRowHeight,
-  tableColumns, DEFAULT_COLUMNS, COLUMN_KINDS, ROW_STYLES, JUSTIFY_H, BAR_ROOM, TABLE_HEADER_HEIGHT, type ColumnInfo } from "./catalog.js";
+  tableColumns, DEFAULT_COLUMNS, COLUMN_KINDS, ROW_STYLES, JUSTIFY_H, BAR_ROOM, TABLE_HEADER_HEIGHT, ITEM_SLOT_SIZE, ITEM_SLOT_SPACING, EMPTY_SLOT_TEXTURE, type ColumnInfo } from "./catalog.js";
 export { newLayout, newId, isIdentifier, treeOrder, subtree, isUnder, POINTS, DEFAULT_SCREEN, screenOf, placeParent, anchorTarget } from "./model.js";
 export { GAME_FRAMES, GAME_FRAME_NAMES, GAME_TAB, gameFrameSpec, gameTabRects, regionRect, contentRect, tabSystemTakesTabs } from "./gameFrames.js";
 export { gameInfo, gameFrameOf, gameTabsOf, selectedGameTab, type GameInfo } from "./gameInfo.js";
 export { validate } from "./validate.js";
 export { computeRects, computeRectsDetailed, pointOf, anchorTargetRect, shownText, type RectDetails } from "./rects.js";
 export { tableGeometry, placeColumns, sampleCell, rowIconSize, barRoom, sampleRowCount, type TableGeometry, type ColumnPlace } from "./table.js";
+export { itemGridGeometry, itemSlotSize, itemSlotSpacing, emptySlotLabel, SAMPLE_SLOT_ITEMS, type ItemGridGeometry } from "./itemGrid.js";
 export { applyState, findState, stateControlled, shownInState, STATE_PROPS } from "./states.js";
 export { formatMoney, moneyText, qualityColor, parseItemSample, QUALITY_COLORS, COIN_COLORS, type MoneyStyle } from "./money.js";
 export { applyOp, applyOps, OpError } from "./ops.js";

@@ -19,7 +19,7 @@
 -- again (the game saves the answers).
 --
 -- Only a fixed set of question types is answered (Answer.lua): frame,
--- template, font, global, atlas, layout, screenshot. Nothing in a question
+-- template, font, global, atlas, texture, object, layout, screenshot. Nothing in a question
 -- is ever run as code, so whoever writes Questions.lua can't run Lua in the
 -- game through Oracle. Previews.lua is code: the designer's generated
 -- layout files, the same code an addon of yours would ship, built only when

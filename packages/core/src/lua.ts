@@ -14,6 +14,7 @@ import type { Anchor, GeneratedLua, Layout, ScriptName, Widget } from "./types.j
 import { TEMPLATES, GRIP_INSET, isTextLike, prop, tabRowHeight, tableColumns } from "./catalog.js";
 import { parseItemSample } from "./money.js";
 import { barRoom, tableHeaderHeight, tableRowHeight } from "./table.js";
+import { itemSlotSize, itemSlotSpacing } from "./itemGrid.js";
 import { stateControlled } from "./states.js";
 import { gameFrameOf, gameInfo } from "./gameInfo.js";
 import { gameTabRects } from "./gameFrames.js";
@@ -47,6 +48,11 @@ export function luaNumber(v: number): string {
   if (!Number.isFinite(v)) return "0";
   const r = Math.round(v * 1000) / 1000;
   return Object.is(r, -0) ? "0" : String(r);
+}
+
+/** A texture as Lua: a file id stays a number, a path a string. */
+function luaTexture(t: unknown): string {
+  return typeof t === "number" ? luaNumber(t) : luaString(String(t ?? ""));
 }
 
 function colorArgs(c: unknown, fallback: string): string {
@@ -83,18 +89,25 @@ const SCRIPT_ARGS: Record<ScriptName, string[]> = {
   OnValueChanged: ["value", "userInput"],
   OnUpdate: ["elapsed"],
   OnSizeChanged: ["width", "height"],
+  OnReceiveDrag: [],
   OnTabSelected: ["index", "page"],
   OnRowClick: ["row", "data", "index", "button"],
   OnRowUpdate: ["row", "data", "index"],
   OnRowEnter: ["row", "data", "index"],
   OnSortChanged: ["column", "descending"],
+  OnSlotUpdate: ["slot", "data", "index"],
+  OnSlotClick: ["slot", "data", "index", "button"],
+  OnSlotEnter: ["slot", "data", "index"],
+  OnSlotDragStart: ["slot", "data", "index", "button"],
+  OnSlotDragStop: ["slot", "data", "index"],
   OnSelect: ["value", "text"],
   OnResized: ["width", "height"],
   OnAttached: [],
 };
 
 /** The scripts the generated helpers call, not the game. */
-const HELPER_SCRIPTS: ScriptName[] = ["OnTabSelected", "OnRowClick", "OnRowUpdate", "OnRowEnter", "OnSortChanged", "OnSelect", "OnResized", "OnAttached"];
+const HELPER_SCRIPTS: ScriptName[] = ["OnTabSelected", "OnRowClick", "OnRowUpdate", "OnRowEnter", "OnSortChanged",
+  "OnSlotUpdate", "OnSlotClick", "OnSlotEnter", "OnSlotDragStart", "OnSlotDragStop", "OnSelect", "OnResized", "OnAttached"];
 
 export function handlersTableName(layout: Layout): string {
   return layout.handlers || `${layout.name}Handlers`;
@@ -137,7 +150,7 @@ export function hasHandler(text: string, name: string): boolean {
 function stub(h: HandlerUse): string {
   const lines: string[] = [];
   lines.push(`-- ${h.uses.map((u) => `${u.widget} ${u.script}`).join(", ")}`);
-  for (const u of h.uses) if (u.note) lines.push(...comment("", u.note));
+  for (const note of new Set(h.uses.map((u) => u.note).filter((x): x is string => !!x))) lines.push(...comment("", note));
   const first = h.uses[0].script;
   const args = first === "builder" ? ["frame", "f"] : ["self", ...SCRIPT_ARGS[first]];
   lines.push(`function H.${h.name}(${args.join(", ")})`);
@@ -170,7 +183,7 @@ function handlersFile(layout: Layout, existing: string | undefined): string {
 const FRAME_TYPE: Record<string, string> = {
   Window: "Frame", Frame: "Frame", Button: "Button", CheckButton: "CheckButton", EditBox: "EditBox",
   ScrollList: "Frame", Slider: "Slider", StatusBar: "StatusBar", Tabs: "Frame", Dropdown: "Button",
-  ResizeGrip: "Button", Table: "Frame", Custom: "Frame",
+  ResizeGrip: "Button", Table: "Frame", Custom: "Frame", ItemSlot: "Button", ItemGrid: "Frame",
 };
 
 /**
@@ -516,6 +529,29 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
             `stripes = ${flag("stripes")}, selectable = ${flag("selectable")}, backdrop = ${flag("backdrop")}, sortable = ${flag("sortable")}, sortsItself = ${flag("sortsItself")}, ` +
             `emptyText = ${luaString(String(prop(w, "emptyText") ?? ""))}, barRoom = ${luaNumber(barRoom(w))}, fit = ${luaString(String(prop(w, "fit") ?? "share"))}${sortKey ? `, sortKey = ${luaString(sortKey)}, sortDown = ${prop<boolean>(w, "sortDescending") === true}` : ""} }, ` +
             `h, { update = ${hn("OnRowUpdate")}, click = ${hn("OnRowClick")}, enter = ${hn("OnRowEnter")}, sort = ${hn("OnSortChanged")} })`,
+        );
+        hooked.add("OnSizeChanged");
+        hooked.add("OnMouseWheel");
+        break;
+      }
+      case "ItemSlot": {
+        use("MakeItemSlot");
+        out.push(
+          `${I}MakeItemSlot(${v}, { emptyTexture = ${luaTexture(prop(w, "emptyTexture"))}, border = ${prop<boolean>(w, "border") !== false}, countFont = ${luaString(prop(w, "font"))}, noteFont = ${luaString(prop(w, "noteFont"))} })`,
+        );
+        const note = String(prop(w, "note") ?? "");
+        if (note) out.push(`${I}${v}:SetNote(${luaString(note)})`);
+        if (prop<boolean>(w, "selected")) out.push(`${I}${v}:SetSelected(true)`);
+        break;
+      }
+      case "ItemGrid": {
+        use("MakeItemGrid");
+        const hn = (s: ScriptName) => (w.scripts[s]?.handler ? luaString(w.scripts[s]!.handler) : "nil");
+        out.push(
+          `${I}MakeItemGrid(${v}, { slotSize = ${luaNumber(itemSlotSize(w))}, spacing = ${luaNumber(itemSlotSpacing(w))}, barRoom = ${luaNumber(barRoom(w))}, ` +
+            `emptyTexture = ${luaTexture(prop(w, "emptyTexture"))}, border = ${prop<boolean>(w, "border") !== false}, countFont = ${luaString(prop(w, "font"))}, ` +
+            `selectable = ${prop<boolean>(w, "selectable") !== false}, backdrop = ${prop<boolean>(w, "backdrop") === true}, emptyText = ${luaString(String(prop(w, "emptyText") ?? ""))} }, ` +
+            `h, { update = ${hn("OnSlotUpdate")}, click = ${hn("OnSlotClick")}, enter = ${hn("OnSlotEnter")}, drag = ${hn("OnSlotDragStart")}, dragStop = ${hn("OnSlotDragStop")} })`,
         );
         hooked.add("OnSizeChanged");
         hooked.add("OnMouseWheel");

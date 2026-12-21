@@ -52,6 +52,13 @@ export const questionSchema = z.discriminatedUnion("type", [
     .describe("Whether globals exist and their type (and value for numbers, strings, booleans)."),
   z.object({ type: z.literal("atlas"), id: qid, names: z.array(z.string().max(120).regex(/^[\w.\- ]+$/)).min(1).max(200) })
     .describe("C_Texture.GetAtlasInfo for each atlas name."),
+  z.object({ type: z.literal("texture"), id: qid, paths: z.array(z.string().max(200).regex(/^[\w.\- \\/]+$/)).min(1).max(200).describe("e.g. Interface\\PaperDoll\\UI-PaperDoll-Slot-Head.") })
+    .describe("Whether texture files exist on this client: each path set on a hidden texture, its file id read back (exists: a file id other than 0)."),
+  z.object({
+    type: z.literal("object"), id: qid,
+    frameType: z.enum(["Frame", "Button", "CheckButton", "EditBox", "Slider", "StatusBar", "ScrollFrame", "Model", "PlayerModel", "DressUpModel", "CinematicModel", "ModelScene", "Cooldown", "GameTooltip"]),
+    names: z.array(name).min(1).max(200).describe("Method names, e.g. SetUnit, SetPortraitZoom."),
+  }).describe("A frame of that type, made once and hidden: which of the names are its methods (their type)."),
   z.object({
     type: z.literal("layout"), id: qid, layout: name, root: name,
     rootIsGame: z.boolean().optional(), open: name.optional(), openAddon: z.string().regex(/^[A-Za-z0-9_-]+$/).optional(),
@@ -77,6 +84,8 @@ export function defaultId(q: z.infer<typeof questionSchema>): string {
     case "font": return `font:${q.font}`;
     case "layout": return `layout:${q.layout}`;
     case "screenshot": return "screenshot";
+    case "texture": return `texture:${createHash("sha1").update(q.paths.join(",")).digest("hex").slice(0, 8)}`;
+    case "object": return `object:${q.frameType}:${createHash("sha1").update(q.names.join(",")).digest("hex").slice(0, 8)}`;
     case "global":
     case "atlas": return `${q.type}:${createHash("sha1").update(q.names.join(",")).digest("hex").slice(0, 8)}`;
   }
@@ -727,11 +736,11 @@ export function registerOracleTools(server: McpServer, store: ProjectStore): voi
       title: "Ask the game",
       description:
         "Asks the game (through the Oracle addon, a development tool) what only it knows: a frame's size, anchors, regions and children; a template's; a font's file, size, colour and the widths of texts in it; " +
-        "whether globals exist; atlas sizes. Give questions, or a ready-made set (gameFrames, fonts, templates, globals). Questions merge with those waiting (same id: replaced). " +
+        "whether globals exist; atlas sizes; whether texture files exist; which methods a frame type (a PlayerModel, ...) has. Give questions, or a ready-made set (gameFrames, fonts, templates, globals, itemSlots). Questions merge with those waiting (same id: replaced). " +
         "Nothing runs as code: only these question types. Then the user reloads the game twice and you read with oracle_answers.",
       inputSchema: {
         questions: z.array(questionSchema).max(MAX_QUESTIONS).optional().describe("The questions."),
-        set: z.string().optional().describe("A ready-made set from addon/questions: gameFrames, fonts, templates, globals."),
+        set: z.string().optional().describe("A ready-made set from addon/questions: gameFrames, fonts, templates, globals, itemSlots."),
         replace: z.boolean().optional().describe("Drop the questions waiting first (default: merge)."),
       },
     },

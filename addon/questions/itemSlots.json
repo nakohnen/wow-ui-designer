@@ -1,0 +1,164 @@
+{
+  "description": "What DreamTeam's paper doll and team bag (the designer's ItemSlot and ItemGrid) rely on: the game's slot, border, highlight and bag textures; the item and cursor functions; whether a PlayerModel can show a party member (SetUnit); the number fonts on slots.",
+  "questions": [
+    {
+      "type": "texture",
+      "id": "texture:itemSlots",
+      "paths": [
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Head",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Neck",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Shoulder",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Chest",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Shirt",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Tabard",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Wrists",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Hands",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Waist",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Legs",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Feet",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Finger",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Trinket",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-MainHand",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-SecondaryHand",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Ranged",
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-Ammo",
+        "Interface\\PaperDoll\\UI-Backpack-EmptySlot",
+        "Interface\\Buttons\\UI-EmptySlot",
+        "Interface\\Buttons\\UI-EmptySlot-Disabled",
+        "Interface\\Buttons\\UI-Slot-Background",
+        "Interface\\Common\\WhiteIconFrame",
+        "Interface\\Buttons\\CheckButtonHilight",
+        "Interface\\Buttons\\ButtonHilight-Square",
+        "Interface\\Buttons\\UI-Quickslot-Depress",
+        "Interface\\Buttons\\UI-Quickslot2",
+        "Interface\\Buttons\\UI-ActionButton-Border",
+        "Interface\\Icons\\INV_Misc_Bag_08",
+        "Interface\\Icons\\INV_Misc_QuestionMark",
+        "Interface\\Buttons\\Button-Backpack-Up",
+        "Interface\\TargetingFrame\\UI-Classes-Circles",
+        "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes",
+        "Interface\\ContainerFrame\\UI-Bag-Components",
+        "Interface\\ContainerFrame\\UI-BackpackBackground",
+        "Interface\\PaperDollInfoFrame\\UI-Character-General-TopLeft",
+        "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+        "Interface\\FrameGeneral\\UI-Background-Rock",
+        "Interface\\Cursor\\Item"
+      ]
+    },
+    {
+      "type": "global",
+      "id": "global:itemSlots",
+      "names": [
+        "C_Item.GetItemIconByID",
+        "C_Item.GetItemQualityByID",
+        "C_Item.GetItemInfo",
+        "GetItemIcon",
+        "GetItemInfo",
+        "GetInventorySlotInfo",
+        "SetPortraitToTexture",
+        "SetPortraitTexture",
+        "UnitIsVisible",
+        "UnitIsConnected",
+        "UnitInRange",
+        "GetCursorPosition",
+        "GetMouseFoci",
+        "GetMouseFocus",
+        "CursorHasItem",
+        "ClearCursor",
+        "SetCursor",
+        "ResetCursor",
+        "HandleModifiedItemClick",
+        "IsModifiedClick",
+        "CLASS_ICON_TCOORDS",
+        "ITEM_QUALITY_COLORS",
+        "BAG_ITEM_QUALITY_COLORS",
+        "C_Container.GetContainerNumFreeSlots",
+        "GameTooltip.SetHyperlink",
+        "GameTooltip.SetItemByID",
+        "GameTooltip.AddDoubleLine",
+        "SetItemButtonQuality",
+        "PaperDollItemSlotButton_Update",
+        "IsMouseButtonDown",
+        "InCombatLockdown",
+        "PlaySound",
+        "SOUNDKIT.IG_ABILITY_ICON_DROP"
+      ]
+    },
+    {
+      "type": "object",
+      "id": "object:PlayerModel",
+      "frameType": "PlayerModel",
+      "names": [
+        "SetUnit",
+        "ClearModel",
+        "RefreshUnit",
+        "SetPortraitZoom",
+        "SetCamDistanceScale",
+        "SetRotation",
+        "SetPosition",
+        "SetModelScale",
+        "SetKeepModelOnHide",
+        "SetFacing",
+        "GetModelFileID"
+      ]
+    },
+    {
+      "type": "object",
+      "id": "object:DressUpModel",
+      "frameType": "DressUpModel",
+      "names": [
+        "SetUnit",
+        "Undress",
+        "TryOn",
+        "Dress",
+        "SetRotation"
+      ]
+    },
+    {
+      "type": "object",
+      "id": "object:Button",
+      "frameType": "Button",
+      "names": [
+        "RegisterForDrag",
+        "IsMouseOver",
+        "IsMouseMotionFocus",
+        "SetHighlightTexture",
+        "SetPushedTexture",
+        "GetHighlightTexture"
+      ]
+    },
+    {
+      "type": "font",
+      "id": "font:NumberFontNormalSmall",
+      "font": "NumberFontNormalSmall",
+      "texts": [
+        "62",
+        "120",
+        "66"
+      ]
+    },
+    {
+      "type": "font",
+      "id": "font:NumberFontNormal",
+      "font": "NumberFontNormal",
+      "texts": [
+        "20",
+        "200",
+        "1"
+      ]
+    },
+    {
+      "type": "object",
+      "frameType": "Frame",
+      "names": [
+        "EnableKeyboard",
+        "SetPropagateKeyboardInput",
+        "GetPropagateKeyboardInput",
+        "IsMouseOver",
+        "SetFrameStrata",
+        "SetShown"
+      ],
+      "id": "object:Frame"
+    }
+  ]
+}

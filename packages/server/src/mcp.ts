@@ -12,11 +12,12 @@ import { formatIssues, type LayoutState, type ProjectStore } from "./store.js";
 import { VERSION } from "./version.js";
 
 const POINTS = ["TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"] as const;
-const TYPES = ["Window", "Frame", "Button", "CheckButton", "EditBox", "Text", "Texture", "ScrollList", "Slider", "StatusBar", "Tabs", "Dropdown", "GameFrame", "ResizeGrip", "GameTab", "Table", "Money", "Custom"] as const;
+const TYPES = ["Window", "Frame", "Button", "CheckButton", "EditBox", "Text", "Texture", "ScrollList", "Slider", "StatusBar", "Tabs", "Dropdown", "GameFrame", "ResizeGrip", "GameTab", "Table", "Money", "Custom", "ItemSlot", "ItemGrid"] as const;
 const SCRIPTS = [
   "OnClick", "OnEnter", "OnLeave", "OnShow", "OnHide", "OnMouseDown", "OnMouseUp", "OnMouseWheel", "OnDragStart", "OnDragStop",
   "OnTextChanged", "OnEnterPressed", "OnEscapePressed", "OnEditFocusGained", "OnEditFocusLost", "OnValueChanged", "OnUpdate",
-  "OnSizeChanged", "OnTabSelected", "OnRowClick", "OnRowUpdate", "OnRowEnter", "OnSortChanged", "OnSelect", "OnResized", "OnAttached",
+  "OnSizeChanged", "OnReceiveDrag", "OnTabSelected", "OnRowClick", "OnRowUpdate", "OnRowEnter", "OnSortChanged",
+  "OnSlotUpdate", "OnSlotClick", "OnSlotEnter", "OnSlotDragStart", "OnSlotDragStop", "OnSelect", "OnResized", "OnAttached",
 ] as const;
 
 // ---- input schemas ---------------------------------------------------------

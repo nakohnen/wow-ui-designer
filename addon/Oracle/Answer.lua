@@ -13,6 +13,10 @@
 --                                            of texts in it
 --   global     names                         whether names exist, and their type
 --   atlas      names                         C_Texture.GetAtlasInfo for each
+--   texture    paths                         whether texture files exist: each set
+--                                            on a hidden texture, its file id read back
+--   object     frameType, names              a frame of that type (made once,
+--                                            hidden): which of the names are its methods
 --   layout     layout, root, rootIsGame?, open?, delay?, keep?, screenshot?
 --                                            builds a layout from Previews.lua
 --                                            and measures its frames
@@ -186,6 +190,62 @@ Answer.atlas = { fn = function(q)
     out[#out + 1] = item
   end
   return { atlases = out }
+end }
+
+---------------------------------------------------------------------------
+-- texture: whether texture files exist on this client. Each path is set on a
+-- hidden texture and its file id read back: the game knows a file id only
+-- for a file it has (a missing file gives nil or 0).
+
+local probe
+
+Answer.texture = { fn = function(q)
+  Need(type(q.paths) == "table", "paths: a list of texture paths is needed")
+  probe = probe or UIParent:CreateTexture(nil, "BACKGROUND")
+  probe:Hide()
+  local out = {}
+  for i, path in ipairs(q.paths) do
+    if i > 200 then break end
+    Need(type(path) == "string" and #path <= 200 and path:match("^[%w_%-%.%s\\/]+$") ~= nil, "not a texture path: " .. tostring(path))
+    local ok, set = pcall(probe.SetTexture, probe, path)
+    local item = { path = path, set = ok and set ~= false or false }
+    if not ok then item.error = tostring(set) end
+    local id = Get(probe, "GetTextureFileID")
+    item.fileId = type(id) == "number" and id or nil
+    item.exists = item.fileId ~= nil and item.fileId ~= 0
+    out[#out + 1] = item
+    pcall(probe.SetTexture, probe, nil)
+  end
+  return { textures = out }
+end }
+
+---------------------------------------------------------------------------
+-- object: which methods a frame type has on this client (a model's SetUnit,
+-- ...). The frame is made once, without a template, and stays hidden.
+
+local OBJECT_TYPES = { Frame = true, Button = true, CheckButton = true, EditBox = true, Slider = true,
+                       StatusBar = true, ScrollFrame = true, Model = true, PlayerModel = true,
+                       DressUpModel = true, CinematicModel = true, ModelScene = true, Cooldown = true,
+                       GameTooltip = true }
+local objects = {}
+
+Answer.object = { fn = function(q)
+  Need(type(q.frameType) == "string" and OBJECT_TYPES[q.frameType], "frameType: one of the frame types Oracle may make")
+  local f = objects[q.frameType]
+  if not f then
+    local ok, made1 = pcall(CreateFrame, q.frameType, nil, UIParent)
+    if not ok then return { exists = false, error = "CreateFrame failed: " .. tostring(made1) } end
+    f = made1
+    objects[q.frameType] = f
+  end
+  f:Hide()
+  local out = {}
+  for _, name in ipairs(NameList(q, NAME)) do
+    local okIndex, fn = pcall(function() return f[name] end)
+    -- (a frame that errors on an unknown key has no such method either)
+    out[#out + 1] = { name = name, type = okIndex and type(fn) or "nil", indexError = not okIndex or nil }
+  end
+  return { exists = true, objectType = Get(f, "GetObjectType"), methods = out }
 end }
 
 ---------------------------------------------------------------------------
