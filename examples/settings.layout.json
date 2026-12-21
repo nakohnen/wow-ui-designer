@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "name": "Settings",
+  "addon": "MyAddon",
+  "handlers": "SettingsHandlers",
+  "root": "window",
+  "screen": { "w": 1366, "h": 768 },
+  "widgets": {
+    "window": {
+      "id": "window", "type": "Window", "children": ["tabs", "btnSave", "btnCancel", "status"],
+      "globalName": "MyAddonSettings",
+      "anchors": [], "size": { "w": 460, "h": 380 },
+      "props": { "title": "My Addon Settings", "resizable": true, "minW": 420, "minH": 320 },
+      "scripts": { "OnShow": { "handler": "OnWindowShow", "note": "Fill the boxes from the saved settings." } }
+    },
+    "tabs": {
+      "id": "tabs", "type": "Tabs", "parent": "window", "children": ["pageGeneral", "pageItems", "pageAbout"],
+      "anchors": [
+        { "point": "TOPLEFT", "x": 12, "y": -32 },
+        { "point": "BOTTOMRIGHT", "x": -12, "y": 44 }
+      ],
+      "props": { "tabs": ["General", "Items", "About"], "selected": 1 },
+      "scripts": { "OnTabSelected": { "handler": "OnTabSelected" } }
+    },
+    "pageGeneral": {
+      "id": "pageGeneral", "type": "Frame", "parent": "tabs",
+      "children": ["chkSounds", "chkMinimap", "lblNote", "editNote", "lblScale", "sliderScale", "lblSort", "ddSort"],
+      "anchors": [], "props": {}, "scripts": {}
+    },
+    "chkSounds": {
+      "id": "chkSounds", "type": "CheckButton", "parent": "pageGeneral", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "x": 8, "y": -10 }],
+      "props": { "text": "Play sounds", "checked": true, "tooltip": "A sound when something sells." },
+      "scripts": { "OnClick": { "handler": "OnSoundsClick" } }
+    },
+    "chkMinimap": {
+      "id": "chkMinimap", "type": "CheckButton", "parent": "pageGeneral", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "relativeTo": "chkSounds", "relativePoint": "BOTTOMLEFT", "x": 0, "y": -4 }],
+      "props": { "text": "Show the minimap button" },
+      "scripts": { "OnClick": { "handler": "OnMinimapClick" } }
+    },
+    "lblNote": {
+      "id": "lblNote", "type": "Text", "parent": "pageGeneral", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "relativeTo": "chkMinimap", "relativePoint": "BOTTOMLEFT", "x": 4, "y": -12 }],
+      "props": { "text": "Note on every sale:" },
+      "scripts": {}
+    },
+    "editNote": {
+      "id": "editNote", "type": "EditBox", "parent": "pageGeneral", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "relativeTo": "lblNote", "relativePoint": "BOTTOMLEFT", "x": 4, "y": -6 }],
+      "size": { "w": 240, "h": 20 },
+      "props": { "text": "Thanks for buying!", "maxLetters": 60 },
+      "scripts": { "OnEnterPressed": { "handler": "OnNoteEntered" } }
+    },
+    "lblScale": {
+      "id": "lblScale", "type": "Text", "parent": "pageGeneral", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "relativeTo": "editNote", "relativePoint": "BOTTOMLEFT", "x": -4, "y": -14 }],
+      "props": { "text": "Window scale" },
+      "scripts": {}
+    },
+    "sliderScale": {
+      "id": "sliderScale", "type": "Slider", "parent": "pageGeneral", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "relativeTo": "lblScale", "relativePoint": "BOTTOMLEFT", "x": 0, "y": -6 }],
+      "size": { "w": 200 },
+      "props": { "min": 50, "max": 150, "value": 100, "step": 5, "tooltip": "From half size to one and a half." },
+      "scripts": { "OnValueChanged": { "handler": "OnScaleChanged" } }
+    },
+    "lblSort": {
+      "id": "lblSort", "type": "Text", "parent": "pageGeneral", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "relativeTo": "sliderScale", "relativePoint": "BOTTOMLEFT", "x": 0, "y": -14 }],
+      "props": { "text": "Sort the list by" },
+      "scripts": {}
+    },
+    "ddSort": {
+      "id": "ddSort", "type": "Dropdown", "parent": "pageGeneral", "children": [],
+      "anchors": [{ "point": "LEFT", "relativeTo": "lblSort", "relativePoint": "RIGHT", "x": 10, "y": 0 }],
+      "props": { "items": ["name=Name", "price=Price", "time=Time left"], "value": "price" },
+      "scripts": { "OnSelect": { "handler": "OnSortSelected" } }
+    },
+    "pageItems": {
+      "id": "pageItems", "type": "Frame", "parent": "tabs", "children": ["list"],
+      "anchors": [], "props": {}, "scripts": {}
+    },
+    "list": {
+      "id": "list", "type": "ScrollList", "parent": "pageItems", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "x": 6, "y": -6 }, { "point": "BOTTOMRIGHT", "x": -6, "y": 6 }],
+      "props": {
+        "rowHeight": 18,
+        "items": ["Linen Cloth", "Wool Cloth", "Silk Cloth", "Mageweave Cloth", "Runecloth", "Copper Ore", "Tin Ore", "Iron Ore", "Mithril Ore", "Thorium Ore", "Peacebloom", "Silverleaf", "Earthroot", "Mageroyal", "Briarthorn"]
+      },
+      "scripts": { "OnRowClick": { "handler": "OnItemClick" }, "OnRowUpdate": { "handler": "OnItemRowUpdate", "note": "row.text shows the item; set more here." } }
+    },
+    "pageAbout": {
+      "id": "pageAbout", "type": "Frame", "parent": "tabs", "children": ["aboutText"],
+      "anchors": [], "props": {}, "scripts": {}
+    },
+    "aboutText": {
+      "id": "aboutText", "type": "Text", "parent": "pageAbout", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "x": 10, "y": -10 }, { "point": "TOPRIGHT", "x": -10, "y": -10 }],
+      "props": { "text": "My Addon keeps your settings per character. This window was laid out with WoW UI Designer.", "font": "GameFontHighlight", "justifyV": "TOP" },
+      "scripts": {}
+    },
+    "btnSave": {
+      "id": "btnSave", "type": "Button", "parent": "window", "children": [],
+      "anchors": [{ "point": "BOTTOMRIGHT", "x": -14, "y": 14 }],
+      "size": { "w": 90, "h": 22 },
+      "props": { "text": "Save", "tooltip": "Saves and closes." },
+      "scripts": { "OnClick": { "handler": "OnSaveClick" } }
+    },
+    "btnCancel": {
+      "id": "btnCancel", "type": "Button", "parent": "window", "children": [],
+      "anchors": [{ "point": "RIGHT", "relativeTo": "btnSave", "relativePoint": "LEFT", "x": -6, "y": 0 }],
+      "size": { "w": 90, "h": 22 },
+      "props": { "text": "Cancel" },
+      "scripts": { "OnClick": { "handler": "OnCancelClick" } }
+    },
+    "status": {
+      "id": "status", "type": "Text", "parent": "window", "children": [],
+      "anchors": [{ "point": "BOTTOMLEFT", "x": 16, "y": 19 }],
+      "props": { "text": "Saved 2 min ago", "font": "GameFontDisable" },
+      "scripts": {}
+    }
+  }
+}

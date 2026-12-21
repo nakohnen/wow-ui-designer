@@ -1,0 +1,11 @@
+{
+  "name": "wow-ui-designer",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Drag-and-drop layouts for WoW addon windows, generating Lua; with an MCP server so an LLM can build and render layouts.",
+  "workspaces": ["packages/core", "packages/server", "packages/editor"],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present"
+  }
+}

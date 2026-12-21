@@ -1,0 +1,38 @@
+{
+  "name": "@wow-ui-designer/server",
+  "version": "0.1.0",
+  "description": "The local server of WoW UI Designer: the project folder on disk, the JSON API and live updates for the editor, and the MCP server.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "wow-ui-designer": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').chmodSync('dist/cli.js',0o755)\"",
+    "test": "vitest run",
+    "start": "node dist/cli.js serve"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@wow-ui-designer/core": "0.1.0",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

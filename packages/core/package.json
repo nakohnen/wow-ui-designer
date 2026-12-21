@@ -1,0 +1,43 @@
+{
+  "name": "@wow-ui-designer/core",
+  "version": "0.1.0",
+  "description": "The model, anchor maths, widget catalog, drawing and Lua generator of WoW UI Designer.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./png": {
+      "types": "./dist/png.d.ts",
+      "import": "./dist/png.js"
+    },
+    "./fonts/*": "./fonts/*"
+  },
+  "files": [
+    "dist",
+    "fonts",
+    "src"
+  ],
+  "scripts": {
+    "fontdata": "node scripts/fontdata.mjs",
+    "build": "node scripts/fontdata.mjs && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "examples": "npm run build && node scripts/examples.mjs",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "render": "node scripts/render.mjs",
+    "generate": "node scripts/generate.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "opentype.js": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
