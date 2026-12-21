@@ -1,0 +1,842 @@
+{
+  "version": 1,
+  "name": "GuideWindow",
+  "addon": "AHBroadcast",
+  "handlers": "GuideWindowHandlers",
+  "root": "window",
+  "widgets": {
+    "window": {
+      "id": "window",
+      "type": "Window",
+      "children": [
+        "titleIcon",
+        "btnTour",
+        "nav1",
+        "nav2",
+        "nav3",
+        "nav4",
+        "nav5",
+        "nav6",
+        "nav7",
+        "nav8",
+        "nav9",
+        "nav10",
+        "nav11",
+        "nav12",
+        "scroll",
+        "scrollBar"
+      ],
+      "anchors": [],
+      "props": {
+        "title": "How to use AH Broadcast",
+        "strata": "DIALOG"
+      },
+      "scripts": {},
+      "size": {
+        "w": 960,
+        "h": 668
+      },
+      "globalName": "AHBroadcastGuide"
+    },
+    "titleIcon": {
+      "id": "titleIcon",
+      "type": "Texture",
+      "children": [],
+      "anchors": [
+        {
+          "point": "RIGHT",
+          "relativeTo": "window",
+          "relativePoint": "TOP",
+          "x": -73.404296875,
+          "y": -12
+        }
+      ],
+      "props": {
+        "texture": "Interface\\AddOns\\AHBroadcast\\Media\\icon",
+        "color": "#ffffff"
+      },
+      "scripts": {},
+      "parent": "window",
+      "size": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "btnTour": {
+      "id": "btnTour",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -34
+        }
+      ],
+      "props": {
+        "text": "Start the tour"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnTourClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 22
+      }
+    },
+    "nav1": {
+      "id": "nav1",
+      "type": "Frame",
+      "children": [
+        "nav1Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -64
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav1Text": {
+      "id": "nav1Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "1. Getting started",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav1"
+    },
+    "nav2": {
+      "id": "nav2",
+      "type": "Frame",
+      "children": [
+        "nav2Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -84
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav2Text": {
+      "id": "nav2Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "2. Scan the auction house",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav2"
+    },
+    "nav3": {
+      "id": "nav3",
+      "type": "Frame",
+      "children": [
+        "nav3Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -104
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav3Text": {
+      "id": "nav3Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "3. Share with the guild",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav3"
+    },
+    "nav4": {
+      "id": "nav4",
+      "type": "Frame",
+      "children": [
+        "nav4Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -124
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav4Text": {
+      "id": "nav4Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "4. Prices in tooltips",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav4"
+    },
+    "nav5": {
+      "id": "nav5",
+      "type": "Frame",
+      "children": [
+        "nav5Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -144
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav5Text": {
+      "id": "nav5Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "5. The price window",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav5"
+    },
+    "nav6": {
+      "id": "nav6",
+      "type": "Frame",
+      "children": [
+        "nav6Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -164
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav6Text": {
+      "id": "nav6Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "6. The chart",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav6"
+    },
+    "nav7": {
+      "id": "nav7",
+      "type": "Frame",
+      "children": [
+        "nav7Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -184
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav7Text": {
+      "id": "nav7Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "7. Disenchanting",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav7"
+    },
+    "nav8": {
+      "id": "nav8",
+      "type": "Frame",
+      "children": [
+        "nav8Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -204
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav8Text": {
+      "id": "nav8Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "8. Deals",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav8"
+    },
+    "nav9": {
+      "id": "nav9",
+      "type": "Frame",
+      "children": [
+        "nav9Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -224
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav9Text": {
+      "id": "nav9Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "9. Crafting",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav9"
+    },
+    "nav10": {
+      "id": "nav10",
+      "type": "Frame",
+      "children": [
+        "nav10Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -244
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav10Text": {
+      "id": "nav10Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "10. Your bags",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav10"
+    },
+    "nav11": {
+      "id": "nav11",
+      "type": "Frame",
+      "children": [
+        "nav11Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -264
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav11Text": {
+      "id": "nav11Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "11. The ledger",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav11"
+    },
+    "nav12": {
+      "id": "nav12",
+      "type": "Frame",
+      "children": [
+        "nav12Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -284
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavClick"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 190,
+        "h": 20
+      }
+    },
+    "nav12Text": {
+      "id": "nav12Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "12. Settings",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "nav12"
+    },
+    "scroll": {
+      "id": "scroll",
+      "type": "Frame",
+      "children": [
+        "head1",
+        "btnShow1",
+        "para1",
+        "head2",
+        "btnShow2",
+        "picture2"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 232,
+          "y": -34
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -40,
+          "y": 16
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseWheel": {
+          "handler": "OnGuideMouseWheel"
+        }
+      },
+      "parent": "window",
+      "globalName": "AHBroadcastGuideScroll"
+    },
+    "scrollBar": {
+      "id": "scrollBar",
+      "type": "Slider",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativeTo": "scroll",
+          "relativePoint": "TOPRIGHT",
+          "x": 6,
+          "y": -16
+        },
+        {
+          "point": "BOTTOMLEFT",
+          "relativeTo": "scroll",
+          "relativePoint": "BOTTOMRIGHT",
+          "x": 6,
+          "y": 16
+        }
+      ],
+      "props": {
+        "orientation": "VERTICAL",
+        "value": 0
+      },
+      "scripts": {
+        "OnValueChanged": {
+          "handler": "OnGuideScrolled"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 16
+      }
+    },
+    "head1": {
+      "id": "head1",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -10
+        }
+      ],
+      "props": {
+        "text": "1. Getting started",
+        "font": "GameFontNormalLarge"
+      },
+      "scripts": {},
+      "parent": "scroll",
+      "size": {
+        "w": 598
+      }
+    },
+    "btnShow1": {
+      "id": "btnShow1",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "relativeTo": "head1",
+          "relativePoint": "RIGHT",
+          "x": 6,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Show me"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnShowMeClick"
+        }
+      },
+      "parent": "scroll",
+      "size": {
+        "w": 80,
+        "h": 22
+      }
+    },
+    "para1": {
+      "id": "para1",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -40
+        }
+      ],
+      "props": {
+        "text": "One guildie scans the auction house, and everyone in the guild with AH Broadcast gets the prices. They show in your item tooltips and in AH Broadcast's window, with their history.",
+        "font": "GameFontHighlight"
+      },
+      "scripts": {},
+      "parent": "scroll",
+      "size": {
+        "w": 688
+      }
+    },
+    "head2": {
+      "id": "head2",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "2. Scan the auction house",
+        "font": "GameFontNormalLarge"
+      },
+      "scripts": {},
+      "parent": "scroll",
+      "size": {
+        "w": 598
+      }
+    },
+    "btnShow2": {
+      "id": "btnShow2",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "relativeTo": "head2",
+          "relativePoint": "RIGHT",
+          "x": 6,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Show me"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnShowMeClick"
+        }
+      },
+      "parent": "scroll",
+      "size": {
+        "w": 80,
+        "h": 22
+      }
+    },
+    "picture2": {
+      "id": "picture2",
+      "type": "Texture",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -130
+        }
+      ],
+      "props": {
+        "texture": "Interface\\AddOns\\AHBroadcast\\Media\\guide\\scan",
+        "color": "#ffffff"
+      },
+      "scripts": {},
+      "parent": "scroll",
+      "size": {
+        "w": 688,
+        "h": 344
+      }
+    }
+  },
+  "screen": {
+    "w": 1366,
+    "h": 768
+  }
+}

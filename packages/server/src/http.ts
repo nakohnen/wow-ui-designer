@@ -106,6 +106,11 @@ export async function serve(store: ProjectStore, opts: ServeOptions = {}): Promi
     const method = req.method ?? "GET";
     const [, section, name, action, extra] = parts;
 
+    if (section === "oracle" && parts.length === 2) {
+      // asking the game: the questions waiting and the last answers (oracle.ts)
+      if (method === "GET") return sendJson(res, 200, (await import("./oracle.js")).oracleStatus(store.dir));
+      return notAllowed(res);
+    }
     if (section === "project" && parts.length === 2) {
       if (method === "GET") return sendJson(res, 200, { config: store.config(), output: path.relative(store.dir, store.outputDir()) || "." });
       if (method === "PUT") {
@@ -120,8 +125,8 @@ export async function serve(store: ProjectStore, opts: ServeOptions = {}): Promi
       if (method === "GET") return sendJson(res, 200, { layouts: store.list() });
       if (method === "POST") {
         // Create a new layout: { name, addon?, w?, h? }.
-        const body = (await readJson(req)) as { name?: string; addon?: string; w?: number; h?: number; client?: unknown };
-        return sendJson(res, 201, store.create(String(body?.name ?? ""), { addon: body?.addon, w: body?.w, h: body?.h }, "editor", clientId(body?.client)));
+        const body = (await readJson(req)) as { name?: string; addon?: string; w?: number; h?: number; gameFrame?: unknown; client?: unknown };
+        return sendJson(res, 201, store.create(String(body?.name ?? ""), { addon: body?.addon, w: body?.w, h: body?.h, gameFrame: typeof body?.gameFrame === "string" && body.gameFrame ? (body.gameFrame as string) : undefined }, "editor", clientId(body?.client)));
       }
       return notAllowed(res);
     }
@@ -290,6 +295,8 @@ function renderOptions(q: URLSearchParams): RenderOptions {
   if (hl) opts.highlight = hl.split(",").filter(Boolean);
   const bg = q.get("background");
   if (bg === "dark" || bg === "checker" || bg === "none") opts.background = bg;
+  const guides = q.get("guides");
+  if (guides !== null) opts.guides = guides !== "0" && guides !== "false";
   return opts;
 }
 

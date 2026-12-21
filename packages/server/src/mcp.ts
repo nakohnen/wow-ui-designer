@@ -5,18 +5,18 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import * as z from "zod/v4";
-import { CATALOG, computeRects, newId, renderPNG, type Issue, type Layout, type Op } from "./core.js";
+import { CATALOG, GAME_FRAMES, GAME_FRAME_NAMES, computeRects, newId, renderPNG, type Issue, type Layout, type Op } from "./core.js";
 import { GUIDE, INSTRUCTIONS } from "./guide.js";
 import { UserError } from "./names.js";
 import { formatIssues, type LayoutState, type ProjectStore } from "./store.js";
 import { VERSION } from "./version.js";
 
 const POINTS = ["TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"] as const;
-const TYPES = ["Window", "Frame", "Button", "CheckButton", "EditBox", "Text", "Texture", "ScrollList", "Slider", "StatusBar", "Tabs", "Dropdown"] as const;
+const TYPES = ["Window", "Frame", "Button", "CheckButton", "EditBox", "Text", "Texture", "ScrollList", "Slider", "StatusBar", "Tabs", "Dropdown", "GameFrame", "ResizeGrip", "GameTab", "Table", "Money", "Custom"] as const;
 const SCRIPTS = [
   "OnClick", "OnEnter", "OnLeave", "OnShow", "OnHide", "OnMouseDown", "OnMouseUp", "OnMouseWheel", "OnDragStart", "OnDragStop",
   "OnTextChanged", "OnEnterPressed", "OnEscapePressed", "OnEditFocusGained", "OnEditFocusLost", "OnValueChanged", "OnUpdate",
-  "OnSizeChanged", "OnTabSelected", "OnRowClick", "OnRowUpdate", "OnSelect",
+  "OnSizeChanged", "OnTabSelected", "OnRowClick", "OnRowUpdate", "OnRowEnter", "OnSortChanged", "OnSelect", "OnResized", "OnAttached",
 ] as const;
 
 // ---- input schemas ---------------------------------------------------------
@@ -29,6 +29,10 @@ const anchor = z
     point: z.enum(POINTS).describe("The point of this widget that gets pinned."),
     relativeTo: z.string().optional().describe("Id of the widget to pin to; default: the parent."),
     relativePoint: z.enum(POINTS).optional().describe("The point on that widget; default: the same as point."),
+    region: z
+      .string()
+      .optional()
+      .describe("Only with relativeTo a GameFrame: one of its regions (game_frames lists them, e.g. \"lastTab\", \"content\", \"closeButton\"); the anchor hangs on that part of the game's window."),
     x: z.number().optional().describe("Offset in pixels, positive to the RIGHT."),
     y: z.number().optional().describe("Offset in pixels, positive UP (negative goes down)."),
   })
@@ -198,15 +202,20 @@ export function createMcpServer(store: ProjectStore): McpServer {
     {
       title: "Create a layout",
       description:
-        "Creates a new layout: one addon window, a root Window widget (title bar, close button) centred on the screen. Then add widgets to it with add_widget, using the root's id (shown in the result) as their parent.",
+        "Creates a new layout: one addon window, a root Window widget (title bar, close button) centred on the screen. Then add widgets to it with add_widget, using the root's id (shown in the result) as their parent. " +
+        "With gameFrame, the layout changes one of the game's own windows instead: its root is a GameFrame standing in for it (where and as big as the game has it), and what you add to it (a ResizeGrip, a GameTab with a page, buttons on its regions) is added to the game's window once it exists.",
       inputSchema: {
         name: layoutName,
         addon: z.string().optional().describe("The addon's folder name, used in comments and paths."),
-        w: z.number().positive().optional().describe("Width of the window in pixels (default 400)."),
-        h: z.number().positive().optional().describe("Height of the window in pixels (default 300)."),
+        w: z.number().positive().optional().describe("Width of the window in pixels (default 400; with gameFrame: the game window's)."),
+        h: z.number().positive().optional().describe("Height of the window in pixels (default 300; with gameFrame: the game window's)."),
+        gameFrame: z
+          .string()
+          .optional()
+          .describe(`A game window to change, by its global name: ${GAME_FRAME_NAMES.join(", ")} (see game_frames), or another global frame name (then give w and h).`),
       },
     },
-    ({ name, addon, w, h }) => guard(() => changed(`Created layout "${name}".`, store.create(name, { addon, w, h }, by))),
+    ({ name, addon, w, h, gameFrame }) => guard(() => changed(`Created layout "${name}"${gameFrame ? ` on the game's ${gameFrame}` : ""}.`, store.create(name, { addon, w, h, gameFrame }, by))),
   );
 
   server.registerTool(
@@ -229,14 +238,40 @@ export function createMcpServer(store: ProjectStore): McpServer {
     {
       title: "Widget catalog",
       description:
-        "Describes the widget types: what each is, its default size, whether it can hold children, its properties (name, type, default, options) and the scripts it can react to. Give a type to see only that one.",
+        "Describes the widget types: what each is, its default size, whether it can hold children, its properties (name, type, default, options) and the scripts it can react to; then the game's own windows a GameFrame can stand in for (game_frames has their regions). Give a type to see only that one.",
       inputSchema: { type: z.enum(TYPES).optional().describe("Only this widget type.") },
       annotations: { readOnlyHint: true },
     },
     ({ type }) =>
       guard(() => {
         const specs = type ? [CATALOG[type]] : Object.values(CATALOG);
-        return text(JSON.stringify(specs, null, 1));
+        let out = JSON.stringify(specs, null, 1);
+        if (!type || type === "GameFrame" || type === "GameTab") {
+          out +=
+            "\n\nGame frames (GameFrame's frame prop; game_frames gives their regions and sizes):\n" +
+            Object.values(GAME_FRAMES)
+              .map((g) => `- ${g.name}: ${g.description}${g.addon ? ` Loaded later by ${g.addon}.` : ""} Tabs: ${g.tabs.length ? g.tabs.join(", ") : "none"} (${g.tabSystem}).`)
+              .join("\n");
+        }
+        return text(out);
+      }),
+  );
+
+  server.registerTool(
+    "game_frames",
+    {
+      title: "The game's own windows",
+      description:
+        "The game windows a layout can change (a GameFrame stands in for one): each one's global name, the Blizzard addon that makes it (when it's loaded later), its usual size, its own tabs and how it switches them (a GameTab joins displayMode and panelTemplates rows), " +
+        "and its regions: named parts to anchor to with an anchor's region (relativeTo the GameFrame). Give a name to see only that one.",
+      inputSchema: { name: z.string().optional().describe("Only this game frame, e.g. \"AuctionHouseFrame\".") },
+      annotations: { readOnlyHint: true },
+    },
+    ({ name }) =>
+      guard(() => {
+        if (name && !GAME_FRAMES[name]) throw new Error(`The catalog doesn't know "${name}". It knows: ${GAME_FRAME_NAMES.join(", ")}. Another global frame works too: give the GameFrame its size.`);
+        const list = name ? [GAME_FRAMES[name]] : Object.values(GAME_FRAMES);
+        return text(JSON.stringify(list, null, 1));
       }),
   );
 
@@ -380,16 +415,17 @@ export function createMcpServer(store: ProjectStore): McpServer {
         fullScreen: z.boolean().optional().describe("Draw the whole simulated screen instead of cropping to the window."),
         highlight: z.array(z.string()).optional().describe("Outline these widgets."),
         background: z.enum(["dark", "checker", "none"]).optional().describe("The screen behind the window (default dark)."),
+        guides: z.boolean().optional().describe("Draw the faint dashed outlines of frames without a backdrop (default true; false: closer to the game)."),
       },
       annotations: { readOnlyHint: true },
     },
-    ({ name, scale, showIds, only, fullScreen, highlight, background }) =>
+    ({ name, scale, showIds, only, fullScreen, highlight, background, guides }) =>
       guard(async () => {
         const s = store.get(name);
         if (only && !s.layout.widgets[only]) throw new UserError(`"only": there is no widget "${only}" in "${name}".`);
         // Cropped to the window unless asked otherwise: the screen around it is empty.
         const crop = only ?? (fullScreen ? undefined : s.layout.root);
-        const png = await renderPNG(s.layout, { scale, showIds, only: crop, highlight, background });
+        const png = await renderPNG(s.layout, { scale, showIds, only: crop, highlight, background, guides });
         return {
           content: [
             { type: "image", data: Buffer.from(png).toString("base64"), mimeType: "image/png" },
@@ -471,5 +507,9 @@ export function createMcpServer(store: ProjectStore): McpServer {
     }),
   );
 
+  registerOracleTools(server, store); // asking the game (oracle.ts)
   return server;
 }
+
+// Imports are hoisted: this one sits here to keep the Oracle's hook in one place.
+import { registerOracleTools } from "./oracle.js";

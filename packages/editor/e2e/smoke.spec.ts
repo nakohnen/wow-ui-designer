@@ -132,3 +132,62 @@ test("add a button by drag and drop, move it, generate", async ({ page }) => {
   await page.getByTestId("issues-button").click();
   await page.screenshot({ path: `${SHOTS}/5-issues.png` });
 });
+
+test("drop the auction house on a fresh layout, add a tab to it", async ({ page }) => {
+  const { sent } = await mockServer(page);
+  await page.goto("/#/Main");
+  await expect(page.getByTestId("tree-window")).toBeVisible();
+  await expect(page.locator(".live.on")).toBeVisible();
+
+  // The palette's game frames section; drop the auction house on the canvas.
+  await expect(page.getByText("Game frames")).toBeVisible();
+  const canvasBox = (await page.getByTestId("canvas").boundingBox())!;
+  await page
+    .locator('.palette-item[data-game-frame="AuctionHouseFrame"]')
+    .dragTo(page.getByTestId("canvas"), { targetPosition: { x: canvasBox.width / 2, y: canvasBox.height / 2 } });
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0][0]).toMatchObject({ op: "update", id: "window", set: { type: "GameFrame", props: { frame: "AuctionHouseFrame" }, size: { w: 800, h: 538 } } });
+  expect(sent[0][1]).toEqual({ op: "rename", id: "window", to: "auctionHouse" });
+  await expect(page.getByTestId("tree-auctionHouse")).toBeVisible();
+  await expect(page.getByTestId("game-frame-info")).toContainText("Blizzard_AuctionHouseUI");
+  // The stand-in is drawn plainly, hatched.
+  await expect(page.locator('.stage g[data-type="GameFrame"]')).toHaveCount(1);
+  await expect(page.locator(".stage").getByText("Auction House", { exact: true }).last()).toBeVisible();
+
+  // A GameTab dropped on it joins its tab row.
+  const v = await view(page);
+  await page
+    .locator('.palette-item[data-type="GameTab"]')
+    .dragTo(page.getByTestId("canvas"), { targetPosition: { x: v.px(16 + 400) - canvasBox.x, y: v.py(116 + 300) - canvasBox.y } });
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1][0]).toMatchObject({ op: "add", widget: { id: "gameTab1", type: "GameTab", parent: "auctionHouse" } });
+  await expect(page.locator('.stage g[data-type="GameTab"]')).toHaveCount(1);
+  await page.screenshot({ path: `${SHOTS}/6-game-frame.png` });
+});
+
+test("drop a Table, see its sample rows, add a column in the inspector", async ({ page }) => {
+  const { sent } = await mockServer(page);
+  await page.goto("/#/Main");
+  await expect(page.getByTestId("tree-window")).toBeVisible();
+  await expect(page.locator(".live.on")).toBeVisible();
+
+  const v = await view(page);
+  const canvasBox = (await page.getByTestId("canvas").boundingBox())!;
+  await page
+    .locator('.palette-item[data-type="Table"]')
+    .dragTo(page.getByTestId("canvas"), { targetPosition: { x: v.px(483 + 200) - canvasBox.x, y: v.py(234 + 150) - canvasBox.y } });
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0][0]).toMatchObject({ op: "add", widget: { type: "Table", parent: "window" } });
+  const id = sent[0][0].widget.id as string;
+  // drawn with headings and sample rows by column kind (items in their quality's colour)
+  const table = page.locator(`.stage g[data-id="${id}"]`);
+  await expect(table.getByText("Price", { exact: true }).last()).toBeVisible();
+  await expect(table.locator('text[fill="#1eff00"]').first()).toHaveText("Arcanite Bar");
+
+  // the inspector edits its columns
+  await expect(page.getByTestId("column-3")).toBeVisible();
+  await page.getByText("Add column").click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1][0]).toMatchObject({ op: "setProps", id, props: { columns: expect.arrayContaining([{ key: "col4", title: "Column" }]) } });
+  await page.screenshot({ path: `${SHOTS}/7-table.png` });
+});

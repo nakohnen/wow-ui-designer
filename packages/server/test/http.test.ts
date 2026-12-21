@@ -90,6 +90,16 @@ describe("HTTP API", () => {
     expect((await api(`${url}/api/layouts/Main`)).status).toBe(404);
   });
 
+  it("creates a layout on a game frame", async () => {
+    const { url } = await start();
+    const created = await api(`${url}/api/layouts`, "POST", { name: "AHTab", gameFrame: "AuctionHouseFrame" });
+    expect(created.status).toBe(201);
+    const l = created.data.layout;
+    expect(l.widgets[l.root]).toMatchObject({ type: "GameFrame", props: { frame: "AuctionHouseFrame" }, size: { w: 800, h: 538 } });
+    const bad = await api(`${url}/api/layouts`, "POST", { name: "Bad", gameFrame: "not a name" });
+    expect(bad.status).toBe(400);
+  });
+
   it("answers errors as JSON the editor can show", async () => {
     const { url } = await start();
     const bad = await api(`${url}/api/layouts/..%2Fetc`);

@@ -1,23 +1,15 @@
 // The right-hand panel: the selected widget's id, size, anchors, properties
 // (from the catalog) and scripts; with nothing selected, the layout's own
 // settings. Every edit becomes one operation.
-import { CATALOG, type Anchor, type Layout, type Op, type PropSpec, type ScriptName, type Widget } from "@wow-ui-designer/core";
+import { CATALOG, COLUMN_KINDS, FONT_NAMES, GAME_FRAME_NAMES, JUSTIFY_H, gameInfo, type Anchor, type Layout, type Op, type PropSpec, type ScriptName, type Widget } from "@wow-ui-designer/core";
 import { useStore } from "../context";
 import { useEditor } from "../store";
 import { POINTS, screenOf } from "../geometry";
 import { existingHandlers, LUA_IDENT, subtree, suggestHandler } from "../editOps";
-import { ColorField, NumberField, SelectField, StringListField, TextField } from "./fields";
+import { ColorField, type ColumnValue, ColumnsField, NumberField, SelectField, StringListField, TextField } from "./fields";
 
-const FONTS = [
-  "GameFontNormal",
-  "GameFontHighlight",
-  "GameFontNormalSmall",
-  "GameFontHighlightSmall",
-  "GameFontNormalLarge",
-  "GameFontDisable",
-  "NumberFontNormal",
-  "ChatFontNormal",
-];
+const FONTS = FONT_NAMES;
+const JUSTIFY = JUSTIFY_H;
 
 export function Inspector() {
   const store = useStore();
@@ -122,19 +114,59 @@ function WidgetPanel({ layout, w, commit }: { layout: Layout; w: Widget; commit:
         />
       </Row>
 
+      {w.type === "GameFrame" && <GameFrameInfo w={w} />}
+
       <Anchors layout={layout} w={w} update={update} />
 
       {spec && spec.props.length > 0 && (
         <>
           <h4>Properties</h4>
           {spec.props.map((p) => (
-            <PropRow key={p.name} spec={p} value={w.props[p.name]} onCommit={(v) => commit([{ op: "setProps", id: w.id, props: { [p.name]: v } }])} />
+            <PropRow
+              key={p.name}
+              spec={p}
+              value={w.props[p.name]}
+              list={w.type === "GameFrame" && p.name === "frame" ? "game-frame-names" : undefined}
+              onCommit={(v) => commit([{ op: "setProps", id: w.id, props: { [p.name]: v } }])}
+            />
           ))}
+          {w.type === "GameFrame" && (
+            <datalist id="game-frame-names">
+              {GAME_FRAME_NAMES.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          )}
         </>
       )}
 
       {spec && spec.scripts.length > 0 && <Scripts layout={layout} w={w} scripts={spec.scripts} commit={commit} />}
     </>
+  );
+}
+
+/** What the game frame a GameFrame stands for is: read only, from the game-frame catalog. */
+function GameFrameInfo({ w }: { w: Widget }) {
+  const info = gameInfo(w);
+  const spec = info.spec;
+  return (
+    <div className="game-info" data-testid="game-frame-info">
+      <p>
+        The game's <b>{info.name}</b>: not created by the layout; what you put in it is added to it{" "}
+        {info.addon ? `once ${info.addon} has loaded it` : "(it's always there)"}.
+      </p>
+      {spec ? (
+        <>
+          <p>
+            Size {spec.size.w} x {spec.size.h}. Tabs: {spec.tabs.length ? spec.tabs.join(", ") : "none"} ({info.tabSystem}).
+          </p>
+          <p>Regions to anchor to: {spec.regions.map((r) => r.name).join(", ")}.</p>
+          {spec.uncertain && <p className="muted">Not sure on this client: {spec.uncertain}</p>}
+        </>
+      ) : (
+        <p className="muted">Not in the game-frame catalog: give it its size; it has no regions.</p>
+      )}
+    </div>
   );
 }
 
@@ -149,6 +181,7 @@ function Anchors({ layout, w, update }: { layout: Layout; w: Widget; update: (se
   const own = new Set(subtree(layout, w.id));
   const targets = [
     { value: "$parent", label: `$parent${w.parent ? ` (${w.parent})` : ""}` },
+    { value: "UIParent", label: "UIParent (the screen)" },
     ...Object.keys(layout.widgets)
       .filter((id) => !own.has(id))
       .sort()
@@ -184,6 +217,16 @@ function Anchors({ layout, w, update }: { layout: Layout; w: Widget; update: (se
               onCommit={(v) => change(i, { relativeTo: v })}
             />
           </Row>
+          {regionsOf(layout, w, a).length > 0 && (
+            <Row label="Region" title="A part of the game frame to anchor to, instead of the whole frame">
+              <SelectField
+                label={`Anchor ${i + 1} region`}
+                value={a.region ?? ""}
+                options={[{ value: "", label: "(the whole frame)" }, ...regionsOf(layout, w, a).map((r) => ({ value: r }))]}
+                onCommit={(v) => change(i, { region: v || undefined })}
+              />
+            </Row>
+          )}
           <Row label="Relative point">
             <SelectField
               label={`Anchor ${i + 1} relative point`}
@@ -205,7 +248,17 @@ function Anchors({ layout, w, update }: { layout: Layout; w: Widget; update: (se
   );
 }
 
-export function PropRow({ spec, value, onCommit }: { spec: PropSpec; value: unknown; onCommit: (v: unknown) => void }) {
+/** The regions an anchor may hang on: those of the game frame it's relative to (none for other targets). */
+function regionsOf(layout: Layout, w: Widget, a: Anchor): string[] {
+  if (a.relativeTo === "UIParent") return [];
+  let tid = a.relativeTo && a.relativeTo !== "$parent" ? a.relativeTo : w.parent;
+  if ((!a.relativeTo || a.relativeTo === "$parent") && tid && layout.widgets[tid]?.type === "GameTab") tid = layout.widgets[tid].parent;
+  const t = tid ? layout.widgets[tid] : undefined;
+  if (!t || t.type !== "GameFrame") return [];
+  return gameInfo(t).spec?.regions.map((r) => r.name) ?? [];
+}
+
+export function PropRow({ spec, value, onCommit, list }: { spec: PropSpec; value: unknown; onCommit: (v: unknown) => void; list?: string }) {
   const set = value !== undefined;
   const v = set ? value : spec.default;
   let control: React.ReactNode;
@@ -230,8 +283,11 @@ export function PropRow({ spec, value, onCommit }: { spec: PropSpec; value: unkn
     case "stringList":
       control = <StringListField label={spec.name} value={Array.isArray(v) ? v.map(String) : []} onCommit={onCommit} />;
       break;
+    case "columns":
+      control = <ColumnsField label={spec.name} value={Array.isArray(v) ? (v as ColumnValue[]) : []} kinds={COLUMN_KINDS} justify={JUSTIFY} onCommit={onCommit} />;
+      break;
     default:
-      control = <TextField label={spec.name} value={v === undefined || v === null ? "" : String(v)} onCommit={onCommit} />;
+      control = <TextField label={spec.name} value={v === undefined || v === null ? "" : String(v)} list={list} onCommit={onCommit} />;
   }
   return (
     <div className="row prop" title={spec.description}>

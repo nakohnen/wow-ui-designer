@@ -1,0 +1,1791 @@
+{
+  "version": 1,
+  "name": "SettingsWindow",
+  "addon": "AHBroadcast",
+  "handlers": "SettingsWindowHandlers",
+  "root": "window",
+  "widgets": {
+    "window": {
+      "id": "window",
+      "type": "Window",
+      "children": [
+        "titleIcon",
+        "search",
+        "navScroll",
+        "pageScroll",
+        "pageScrollBar"
+      ],
+      "anchors": [],
+      "props": {
+        "title": "AH Broadcast settings",
+        "strata": "DIALOG"
+      },
+      "scripts": {
+        "OnShow": {
+          "handler": "OnSettingsShow"
+        }
+      },
+      "size": {
+        "w": 900,
+        "h": 640
+      },
+      "globalName": "AHBroadcastSettings"
+    },
+    "titleIcon": {
+      "id": "titleIcon",
+      "type": "Texture",
+      "children": [],
+      "anchors": [
+        {
+          "point": "RIGHT",
+          "relativeTo": "window",
+          "relativePoint": "TOP",
+          "x": -63.103515625,
+          "y": -12
+        }
+      ],
+      "props": {
+        "texture": "Interface\\AddOns\\AHBroadcast\\Media\\icon",
+        "color": "#ffffff"
+      },
+      "scripts": {},
+      "parent": "window",
+      "size": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "search": {
+      "id": "search",
+      "type": "EditBox",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 18,
+          "y": -32
+        }
+      ],
+      "props": {
+        "text": ""
+      },
+      "scripts": {
+        "OnTextChanged": {
+          "handler": "OnSearchTextChanged"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 182,
+        "h": 20
+      },
+      "globalName": "AHBroadcastSettingsSearch"
+    },
+    "navScroll": {
+      "id": "navScroll",
+      "type": "Frame",
+      "children": [
+        "navHead1",
+        "navPage1",
+        "navPage2",
+        "navPage3",
+        "navPage4",
+        "navHead2",
+        "navPage5",
+        "navHead3",
+        "navPage6",
+        "navPage7",
+        "navPage8",
+        "navHead4",
+        "navPage9",
+        "navHead5",
+        "navPage10",
+        "navPage11",
+        "navPage12",
+        "navPage13",
+        "navPage14",
+        "navHead6",
+        "navPage15",
+        "navPage16",
+        "navHead7",
+        "navPage17",
+        "navPage18",
+        "navPage19",
+        "navHead8",
+        "navPage20",
+        "navPage21",
+        "navPage22",
+        "navPage23",
+        "navHead9",
+        "navPage24",
+        "navPage25"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -58
+        },
+        {
+          "point": "BOTTOMLEFT",
+          "x": 12,
+          "y": 12
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseWheel": {
+          "handler": "OnNavMouseWheel"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 170
+      },
+      "globalName": "AHBroadcastSettingsNav"
+    },
+    "navHead1": {
+      "id": "navHead1",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Guild",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "navScroll"
+    },
+    "navPage1": {
+      "id": "navPage1",
+      "type": "Frame",
+      "children": [
+        "navSelected",
+        "navPage1Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -14
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navSelected": {
+      "id": "navSelected",
+      "type": "Texture",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "color": "#ffd10040",
+        "layer": "BACKGROUND"
+      },
+      "scripts": {},
+      "parent": "navPage1"
+    },
+    "navPage1Text": {
+      "id": "navPage1Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Syncing",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage1"
+    },
+    "navPage2": {
+      "id": "navPage2",
+      "type": "Frame",
+      "children": [
+        "navPage2Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -30
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage2Text": {
+      "id": "navPage2Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Sharing",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage2"
+    },
+    "navPage3": {
+      "id": "navPage3",
+      "type": "Frame",
+      "children": [
+        "navPage3Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -46
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage3Text": {
+      "id": "navPage3Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Receiving",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage3"
+    },
+    "navPage4": {
+      "id": "navPage4",
+      "type": "Frame",
+      "children": [
+        "navPage4Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -62
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage4Text": {
+      "id": "navPage4Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Price check in chat",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage4"
+    },
+    "navHead2": {
+      "id": "navHead2",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 4,
+          "y": -82
+        }
+      ],
+      "props": {
+        "text": "Accounts",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "navScroll"
+    },
+    "navPage5": {
+      "id": "navPage5",
+      "type": "Frame",
+      "children": [
+        "navPage5Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -96
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage5Text": {
+      "id": "navPage5Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Linked accounts",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage5"
+    },
+    "navHead3": {
+      "id": "navHead3",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 4,
+          "y": -116
+        }
+      ],
+      "props": {
+        "text": "Scanning",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "navScroll"
+    },
+    "navPage6": {
+      "id": "navPage6",
+      "type": "Frame",
+      "children": [
+        "navPage6Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -130
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage6Text": {
+      "id": "navPage6Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Scanning",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage6"
+    },
+    "navPage7": {
+      "id": "navPage7",
+      "type": "Frame",
+      "children": [
+        "navPage7Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -146
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage7Text": {
+      "id": "navPage7Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Neutral auction house",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage7"
+    },
+    "navPage8": {
+      "id": "navPage8",
+      "type": "Frame",
+      "children": [
+        "navPage8Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -162
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage8Text": {
+      "id": "navPage8Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "What the auction house shows",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage8"
+    },
+    "navHead4": {
+      "id": "navHead4",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 4,
+          "y": -182
+        }
+      ],
+      "props": {
+        "text": "Tooltips",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "navScroll"
+    },
+    "navPage9": {
+      "id": "navPage9",
+      "type": "Frame",
+      "children": [
+        "navPage9Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -196
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage9Text": {
+      "id": "navPage9Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Item tooltips",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage9"
+    },
+    "navHead5": {
+      "id": "navHead5",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 4,
+          "y": -216
+        }
+      ],
+      "props": {
+        "text": "Buying",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "navScroll"
+    },
+    "navPage10": {
+      "id": "navPage10",
+      "type": "Frame",
+      "children": [
+        "navPage10Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -230
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage10Text": {
+      "id": "navPage10Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Deals",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage10"
+    },
+    "navPage11": {
+      "id": "navPage11",
+      "type": "Frame",
+      "children": [
+        "navPage11Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -246
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage11Text": {
+      "id": "navPage11Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Buying deals",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage11"
+    },
+    "navPage12": {
+      "id": "navPage12",
+      "type": "Frame",
+      "children": [
+        "navPage12Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -262
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage12Text": {
+      "id": "navPage12Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Deal safety",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage12"
+    },
+    "navPage13": {
+      "id": "navPage13",
+      "type": "Frame",
+      "children": [
+        "navPage13Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -278
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage13Text": {
+      "id": "navPage13Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Disenchant results",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage13"
+    },
+    "navPage14": {
+      "id": "navPage14",
+      "type": "Frame",
+      "children": [
+        "navPage14Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -294
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage14Text": {
+      "id": "navPage14Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Watchlist",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage14"
+    },
+    "navHead6": {
+      "id": "navHead6",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 4,
+          "y": -314
+        }
+      ],
+      "props": {
+        "text": "Selling",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "navScroll"
+    },
+    "navPage15": {
+      "id": "navPage15",
+      "type": "Frame",
+      "children": [
+        "navPage15Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -328
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage15Text": {
+      "id": "navPage15Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Selling helper",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage15"
+    },
+    "navPage16": {
+      "id": "navPage16",
+      "type": "Frame",
+      "children": [
+        "navPage16Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -344
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage16Text": {
+      "id": "navPage16Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Undercut alerts",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage16"
+    },
+    "navHead7": {
+      "id": "navHead7",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 4,
+          "y": -364
+        }
+      ],
+      "props": {
+        "text": "Items",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "navScroll"
+    },
+    "navPage17": {
+      "id": "navPage17",
+      "type": "Frame",
+      "children": [
+        "navPage17Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -378
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage17Text": {
+      "id": "navPage17Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Best use",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage17"
+    },
+    "navPage18": {
+      "id": "navPage18",
+      "type": "Frame",
+      "children": [
+        "navPage18Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -394
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage18Text": {
+      "id": "navPage18Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Your characters' items",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage18"
+    },
+    "navPage19": {
+      "id": "navPage19",
+      "type": "Frame",
+      "children": [
+        "navPage19Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -410
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage19Text": {
+      "id": "navPage19Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Gold",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage19"
+    },
+    "navHead8": {
+      "id": "navHead8",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 4,
+          "y": -430
+        }
+      ],
+      "props": {
+        "text": "Window",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "navScroll"
+    },
+    "navPage20": {
+      "id": "navPage20",
+      "type": "Frame",
+      "children": [
+        "navPage20Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -444
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage20Text": {
+      "id": "navPage20Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Auction house size",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage20"
+    },
+    "navPage21": {
+      "id": "navPage21",
+      "type": "Frame",
+      "children": [
+        "navPage21Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -460
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage21Text": {
+      "id": "navPage21Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Minimap",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage21"
+    },
+    "navPage22": {
+      "id": "navPage22",
+      "type": "Frame",
+      "children": [
+        "navPage22Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -476
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage22Text": {
+      "id": "navPage22Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Messages",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage22"
+    },
+    "navPage23": {
+      "id": "navPage23",
+      "type": "Frame",
+      "children": [
+        "navPage23Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -492
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage23Text": {
+      "id": "navPage23Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Keeping data",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage23"
+    },
+    "navHead9": {
+      "id": "navHead9",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 4,
+          "y": -512
+        }
+      ],
+      "props": {
+        "text": "Diagnostics",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "navScroll"
+    },
+    "navPage24": {
+      "id": "navPage24",
+      "type": "Frame",
+      "children": [
+        "navPage24Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -526
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage24Text": {
+      "id": "navPage24Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Diagnostics",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage24"
+    },
+    "navPage25": {
+      "id": "navPage25",
+      "type": "Frame",
+      "children": [
+        "navPage25Text"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -542
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseUp": {
+          "handler": "OnNavPageClick"
+        }
+      },
+      "parent": "navScroll",
+      "size": {
+        "w": 164,
+        "h": 16
+      }
+    },
+    "navPage25Text": {
+      "id": "navPage25Text",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Developer tools",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "navPage25"
+    },
+    "pageScroll": {
+      "id": "pageScroll",
+      "type": "Frame",
+      "children": [
+        "pageTitle",
+        "pageIntro1",
+        "pageIntro2",
+        "pageStatus",
+        "rows"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 214,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -36,
+          "y": 12
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseWheel": {
+          "handler": "OnPageMouseWheel"
+        }
+      },
+      "parent": "window",
+      "globalName": "AHBroadcastSettingsScroll"
+    },
+    "pageScrollBar": {
+      "id": "pageScrollBar",
+      "type": "Slider",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativeTo": "pageScroll",
+          "relativePoint": "TOPRIGHT",
+          "x": 6,
+          "y": -16
+        },
+        {
+          "point": "BOTTOMLEFT",
+          "relativeTo": "pageScroll",
+          "relativePoint": "BOTTOMRIGHT",
+          "x": 6,
+          "y": 16
+        }
+      ],
+      "props": {
+        "orientation": "VERTICAL",
+        "min": 0,
+        "max": 100,
+        "value": 0
+      },
+      "scripts": {
+        "OnValueChanged": {
+          "handler": "OnPageScrolled"
+        }
+      },
+      "parent": "window",
+      "size": {
+        "w": 16
+      }
+    },
+    "pageTitle": {
+      "id": "pageTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Syncing",
+        "font": "GameFontNormalLarge"
+      },
+      "scripts": {},
+      "parent": "pageScroll"
+    },
+    "pageIntro1": {
+      "id": "pageIntro1",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -28
+        }
+      ],
+      "props": {
+        "text": "AH Broadcast shares auction house prices with your guildies who run it: what you scan goes to them, what they scan comes to you, at a gentle rate in the background.",
+        "font": "GameFontHighlight"
+      },
+      "scripts": {},
+      "parent": "pageScroll",
+      "size": {
+        "w": 642
+      }
+    },
+    "pageIntro2": {
+      "id": "pageIntro2",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -62
+        }
+      ],
+      "props": {
+        "text": "Everything that talks to guildies sits under the main switch. Your own scans, the price window and tooltips work without it.",
+        "font": "GameFontHighlight"
+      },
+      "scripts": {},
+      "parent": "pageScroll",
+      "size": {
+        "w": 642
+      }
+    },
+    "pageStatus": {
+      "id": "pageStatus",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 8,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "On",
+        "font": "GameFontHighlightSmall",
+        "color": "#33ff33"
+      },
+      "scripts": {},
+      "parent": "pageScroll",
+      "size": {
+        "w": 626
+      }
+    },
+    "rows": {
+      "id": "rows",
+      "type": "Frame",
+      "children": [
+        "rowsHeader",
+        "row1"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -188
+        }
+      ],
+      "props": {},
+      "scripts": {},
+      "parent": "pageScroll",
+      "size": {
+        "w": 650,
+        "h": 140
+      }
+    },
+    "rowsHeader": {
+      "id": "rowsHeader",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Settings"
+      },
+      "scripts": {},
+      "parent": "rows"
+    },
+    "row1": {
+      "id": "row1",
+      "type": "Frame",
+      "children": [
+        "row1Check",
+        "row1Help1",
+        "row1Help2",
+        "row1Help3",
+        "row1Facts"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -22
+        }
+      ],
+      "props": {},
+      "scripts": {},
+      "parent": "rows",
+      "size": {
+        "w": 650,
+        "h": 110
+      }
+    },
+    "row1Check": {
+      "id": "row1Check",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Sync with guildies",
+        "font": "GameFontNormal",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnToggleClick"
+        }
+      },
+      "parent": "row1",
+      "size": {
+        "w": 24,
+        "h": 24
+      }
+    },
+    "row1Help1": {
+      "id": "row1Help1",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 28,
+          "y": -26
+        }
+      ],
+      "props": {
+        "text": "The main switch for everything AH Broadcast exchanges with guildies: current prices (after scans and at login) and price history.",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "row1",
+      "size": {
+        "w": 614
+      }
+    },
+    "row1Help2": {
+      "id": "row1Help2",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 28,
+          "y": -52
+        }
+      ],
+      "props": {
+        "text": "Off: AH Broadcast sends guildies nothing at all (not even that you're online or which version you run) and takes nothing from them, and transfers running now stop. Your own scans, the price window and item tooltips keep working; guildies who sync still show in your guildie list, and their versions in update reminders.",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "row1",
+      "size": {
+        "w": 614
+      }
+    },
+    "row1Help3": {
+      "id": "row1Help3",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 28,
+          "y": -88
+        }
+      ],
+      "props": {
+        "text": "Everything under Sharing and Receiving needs this on.",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "row1",
+      "size": {
+        "w": 614
+      }
+    },
+    "row1Facts": {
+      "id": "row1Facts",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 28,
+          "y": -102
+        }
+      ],
+      "props": {
+        "text": "Default: on   In chat: /ahb on, /ahb off",
+        "font": "GameFontDisableSmall"
+      },
+      "scripts": {},
+      "parent": "row1",
+      "size": {
+        "w": 614
+      }
+    }
+  },
+  "screen": {
+    "w": 1366,
+    "h": 768
+  }
+}

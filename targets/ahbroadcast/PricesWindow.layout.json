@@ -1,0 +1,4568 @@
+{
+  "version": 1,
+  "name": "PricesWindow",
+  "addon": "AHBroadcast",
+  "handlers": "PricesWindowHandlers",
+  "root": "window",
+  "widgets": {
+    "window": {
+      "id": "window",
+      "type": "Window",
+      "children": [
+        "titleIcon",
+        "tabs"
+      ],
+      "anchors": [],
+      "props": {
+        "title": "AH Broadcast",
+        "strata": "DIALOG"
+      },
+      "scripts": {
+        "OnShow": {
+          "handler": "OnWindowShow"
+        },
+        "OnHide": {
+          "handler": "OnWindowHide"
+        }
+      },
+      "size": {
+        "w": 860,
+        "h": 660
+      },
+      "globalName": "AHBroadcastPrices"
+    },
+    "titleIcon": {
+      "id": "titleIcon",
+      "type": "Texture",
+      "children": [],
+      "anchors": [
+        {
+          "point": "RIGHT",
+          "relativeTo": "window",
+          "relativePoint": "TOP",
+          "x": -40.8408203125,
+          "y": -12
+        }
+      ],
+      "props": {
+        "texture": "Interface\\AddOns\\AHBroadcast\\Media\\icon",
+        "color": "#ffffff"
+      },
+      "scripts": {},
+      "parent": "window",
+      "size": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "tabs": {
+      "id": "tabs",
+      "type": "Tabs",
+      "children": [
+        "dashboardPage",
+        "pricesPage",
+        "dealsPage",
+        "watchlistPage",
+        "craftingPage",
+        "auctionsPage",
+        "bagsPage",
+        "ledgerPage",
+        "changelogPage"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -24
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "tabs": [
+          "Dashboard",
+          "Prices",
+          "Deals",
+          "Watchlist",
+          "Crafting",
+          "Auctions",
+          "Bags",
+          "Ledger",
+          "Changelog"
+        ],
+        "selected": 2,
+        "tabHeight": 32
+      },
+      "scripts": {
+        "OnTabSelected": {
+          "handler": "OnTabSelected"
+        }
+      },
+      "parent": "window"
+    },
+    "dashboardPage": {
+      "id": "dashboardPage",
+      "type": "Frame",
+      "children": [
+        "scanBox",
+        "syncBox",
+        "auctionsBox",
+        "dealsBox",
+        "watchBox",
+        "ledgerBox",
+        "linkBox",
+        "version"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {
+        "OnShow": {
+          "handler": "OnDashboardShow"
+        },
+        "OnSizeChanged": {
+          "handler": "OnDashboardSizeChanged"
+        }
+      },
+      "parent": "tabs"
+    },
+    "scanBox": {
+      "id": "scanBox",
+      "type": "Frame",
+      "children": [
+        "scanBoxTitle",
+        "scanBoxText",
+        "scanSlot",
+        "btnSettings",
+        "btnGuide",
+        "btnTour"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -10
+        }
+      ],
+      "props": {
+        "backdrop": "dark"
+      },
+      "scripts": {},
+      "parent": "dashboardPage",
+      "size": {
+        "w": 828,
+        "h": 120
+      }
+    },
+    "scanBoxTitle": {
+      "id": "scanBoxTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -10,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Scan: waiting for the next full scan (in 12:40)",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "scanBox"
+    },
+    "scanBoxText": {
+      "id": "scanBoxText",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -28
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -10,
+          "y": 6
+        }
+      ],
+      "props": {
+        "text": "Last full scan 2 min ago: 59037 items. Quick scans since: 3.\nLeave the auction house open: every 15 minutes a new full scan starts by itself.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "scanBox"
+    },
+    "scanSlot": {
+      "id": "scanSlot",
+      "type": "Frame",
+      "children": [
+        "btnScan"
+      ],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -6,
+          "y": -5
+        }
+      ],
+      "props": {},
+      "scripts": {},
+      "parent": "scanBox",
+      "size": {
+        "w": 130,
+        "h": 22
+      }
+    },
+    "btnScan": {
+      "id": "btnScan",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "AHB Scan"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnScanClick"
+        }
+      },
+      "parent": "scanSlot",
+      "size": {
+        "w": 130,
+        "h": 22
+      },
+      "globalName": "AHBroadcastScanButton"
+    },
+    "btnSettings": {
+      "id": "btnSettings",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -142,
+          "y": -5
+        }
+      ],
+      "props": {
+        "text": "Settings",
+        "tooltip": "Every part of AH Broadcast: what it does, and its settings. Same as /ahb config."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnSettingsClick"
+        }
+      },
+      "parent": "scanBox",
+      "size": {
+        "w": 80,
+        "h": 22
+      }
+    },
+    "btnGuide": {
+      "id": "btnGuide",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -228,
+          "y": -5
+        }
+      ],
+      "props": {
+        "text": "How to",
+        "tooltip": "The main features step by step, with pictures. Same as /ahb guide."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnGuideClick"
+        }
+      },
+      "parent": "scanBox",
+      "size": {
+        "w": 70,
+        "h": 22
+      }
+    },
+    "btnTour": {
+      "id": "btnTour",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -304,
+          "y": -5
+        }
+      ],
+      "props": {
+        "text": "Tour",
+        "tooltip": "Points at everything in this window, one thing at a time."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnTourClick"
+        }
+      },
+      "parent": "scanBox",
+      "size": {
+        "w": 56,
+        "h": 22
+      }
+    },
+    "syncBox": {
+      "id": "syncBox",
+      "type": "Frame",
+      "children": [
+        "syncBoxTitle",
+        "syncBoxOpen",
+        "syncBoxText"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -140
+        }
+      ],
+      "props": {
+        "backdrop": "dark"
+      },
+      "scripts": {},
+      "parent": "dashboardPage",
+      "size": {
+        "w": 269,
+        "h": 100
+      }
+    },
+    "syncBoxTitle": {
+      "id": "syncBoxTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -84,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Guild sync",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "syncBox"
+    },
+    "syncBoxOpen": {
+      "id": "syncBoxOpen",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -6,
+          "y": -5
+        }
+      ],
+      "props": {
+        "text": "Open"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnBoxOpenClick"
+        }
+      },
+      "parent": "syncBox",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "syncBoxText": {
+      "id": "syncBoxText",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -28
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -10,
+          "y": 6
+        }
+      ],
+      "props": {
+        "text": "4 guildies with AH Broadcast, 1 online.\nYour prices: 2 min old. Last received: 33254 prices, 4 days ago.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "syncBox"
+    },
+    "auctionsBox": {
+      "id": "auctionsBox",
+      "type": "Frame",
+      "children": [
+        "auctionsBoxTitle",
+        "auctionsBoxOpen",
+        "auctionsBoxText"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 295,
+          "y": -140
+        }
+      ],
+      "props": {
+        "backdrop": "dark"
+      },
+      "scripts": {},
+      "parent": "dashboardPage",
+      "size": {
+        "w": 269,
+        "h": 100
+      }
+    },
+    "auctionsBoxTitle": {
+      "id": "auctionsBoxTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -84,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Your auctions",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "auctionsBox"
+    },
+    "auctionsBoxOpen": {
+      "id": "auctionsBoxOpen",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -6,
+          "y": -5
+        }
+      ],
+      "props": {
+        "text": "Open"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnBoxOpenClick"
+        }
+      },
+      "parent": "auctionsBox",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "auctionsBoxText": {
+      "id": "auctionsBoxText",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -28
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -10,
+          "y": 6
+        }
+      ],
+      "props": {
+        "text": "12 auctions on 2 characters.\n2 undercut: Silk Cloth, Tin Bar.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "auctionsBox"
+    },
+    "dealsBox": {
+      "id": "dealsBox",
+      "type": "Frame",
+      "children": [
+        "dealsBoxTitle",
+        "dealsBoxOpen",
+        "dealsBoxText"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 574,
+          "y": -140
+        }
+      ],
+      "props": {
+        "backdrop": "dark"
+      },
+      "scripts": {},
+      "parent": "dashboardPage",
+      "size": {
+        "w": 269,
+        "h": 100
+      }
+    },
+    "dealsBoxTitle": {
+      "id": "dealsBoxTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -84,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Deals",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "dealsBox"
+    },
+    "dealsBoxOpen": {
+      "id": "dealsBoxOpen",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -6,
+          "y": -5
+        }
+      ],
+      "props": {
+        "text": "Open"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnBoxOpenClick"
+        }
+      },
+      "parent": "dealsBox",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "dealsBoxText": {
+      "id": "dealsBoxText",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -28
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -10,
+          "y": 6
+        }
+      ],
+      "props": {
+        "text": "1 deal among 2 items seen in the last 2 hours.\nSilver Rod: your price, 1s 78c profit.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "dealsBox"
+    },
+    "watchBox": {
+      "id": "watchBox",
+      "type": "Frame",
+      "children": [
+        "watchBoxTitle",
+        "watchBoxOpen",
+        "watchBoxText"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -250
+        }
+      ],
+      "props": {
+        "backdrop": "dark"
+      },
+      "scripts": {},
+      "parent": "dashboardPage",
+      "size": {
+        "w": 269,
+        "h": 100
+      }
+    },
+    "watchBoxTitle": {
+      "id": "watchBoxTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -84,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Watchlist",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "watchBox"
+    },
+    "watchBoxOpen": {
+      "id": "watchBoxOpen",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -6,
+          "y": -5
+        }
+      ],
+      "props": {
+        "text": "Open"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnBoxOpenClick"
+        }
+      },
+      "parent": "watchBox",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "watchBoxText": {
+      "id": "watchBoxText",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -28
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -10,
+          "y": 6
+        }
+      ],
+      "props": {
+        "text": "3 items watched. None at your price right now.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "watchBox"
+    },
+    "ledgerBox": {
+      "id": "ledgerBox",
+      "type": "Frame",
+      "children": [
+        "ledgerBoxTitle",
+        "ledgerBoxOpen",
+        "ledgerBoxText"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 295,
+          "y": -250
+        }
+      ],
+      "props": {
+        "backdrop": "dark"
+      },
+      "scripts": {},
+      "parent": "dashboardPage",
+      "size": {
+        "w": 269,
+        "h": 100
+      }
+    },
+    "ledgerBoxTitle": {
+      "id": "ledgerBoxTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -84,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Ledger and gold",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "ledgerBox"
+    },
+    "ledgerBoxOpen": {
+      "id": "ledgerBoxOpen",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -6,
+          "y": -5
+        }
+      ],
+      "props": {
+        "text": "Open"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnBoxOpenClick"
+        }
+      },
+      "parent": "ledgerBox",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "ledgerBoxText": {
+      "id": "ledgerBoxText",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -28
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -10,
+          "y": 6
+        }
+      ],
+      "props": {
+        "text": "Last 7 days: sold 47s 22c, bought 1s 29c.\nGold: 10g 48s on 3 characters.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "ledgerBox"
+    },
+    "linkBox": {
+      "id": "linkBox",
+      "type": "Frame",
+      "children": [
+        "linkBoxTitle",
+        "linkBoxOpen",
+        "linkBoxText"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 574,
+          "y": -250
+        }
+      ],
+      "props": {
+        "backdrop": "dark"
+      },
+      "scripts": {},
+      "parent": "dashboardPage",
+      "size": {
+        "w": 269,
+        "h": 100
+      }
+    },
+    "linkBoxTitle": {
+      "id": "linkBoxTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -84,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Linked accounts",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "linkBox"
+    },
+    "linkBoxOpen": {
+      "id": "linkBoxOpen",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -6,
+          "y": -5
+        }
+      ],
+      "props": {
+        "text": "Open"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnBoxOpenClick"
+        }
+      },
+      "parent": "linkBox",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "linkBoxText": {
+      "id": "linkBoxText",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 10,
+          "y": -28
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -10,
+          "y": 6
+        }
+      ],
+      "props": {
+        "text": "None yet.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "linkBox"
+    },
+    "version": {
+      "id": "version",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -16,
+          "y": 4
+        }
+      ],
+      "props": {
+        "text": "AH Broadcast 3.2.0",
+        "font": "GameFontDisableSmall"
+      },
+      "scripts": {},
+      "parent": "dashboardPage"
+    },
+    "pricesPage": {
+      "id": "pricesPage",
+      "type": "Frame",
+      "children": [
+        "search",
+        "sortSeen",
+        "sortName",
+        "sortPrice",
+        "sortVolume",
+        "count",
+        "itemList",
+        "syncCheck",
+        "detail"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {},
+      "parent": "tabs"
+    },
+    "search": {
+      "id": "search",
+      "type": "EditBox",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 20,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "mage"
+      },
+      "scripts": {
+        "OnTextChanged": {
+          "handler": "OnSearchTextChanged"
+        },
+        "OnEnterPressed": {
+          "handler": "OnSearchEnterPressed"
+        },
+        "OnHide": {
+          "handler": "OnSearchHide"
+        }
+      },
+      "parent": "pricesPage",
+      "size": {
+        "w": 272,
+        "h": 20
+      },
+      "globalName": "AHBroadcastPricesSearch"
+    },
+    "sortSeen": {
+      "id": "sortSeen",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -32
+        }
+      ],
+      "props": {
+        "text": "Seen |TInterface\\Buttons\\Arrow-Down-Up:12:12:0:2|t",
+        "tooltip": "Sort: Seen. Last seen first (searching: best matches first). Click again to reverse."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnSortClick"
+        }
+      },
+      "parent": "pricesPage",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "sortName": {
+      "id": "sortName",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 84,
+          "y": -32
+        }
+      ],
+      "props": {
+        "text": "Name",
+        "tooltip": "Sort: Name. A to Z. Click again to reverse."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnSortClick"
+        }
+      },
+      "parent": "pricesPage",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "sortPrice": {
+      "id": "sortPrice",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 156,
+          "y": -32
+        }
+      ],
+      "props": {
+        "text": "Price",
+        "tooltip": "Sort: Price. Cheapest first. Click again to reverse."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnSortClick"
+        }
+      },
+      "parent": "pricesPage",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "sortVolume": {
+      "id": "sortVolume",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 228,
+          "y": -32
+        }
+      ],
+      "props": {
+        "text": "Volume",
+        "tooltip": "Sort: Volume. Most units listed first. Click again to reverse."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnSortClick"
+        }
+      },
+      "parent": "pricesPage",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "count": {
+      "id": "count",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -56
+        }
+      ],
+      "props": {
+        "text": "84 of 59037 items",
+        "font": "GameFontDisableSmall"
+      },
+      "scripts": {},
+      "parent": "pricesPage",
+      "size": {
+        "w": 280
+      }
+    },
+    "itemList": {
+      "id": "itemList",
+      "type": "ScrollList",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -72
+        },
+        {
+          "point": "BOTTOMLEFT",
+          "x": 12,
+          "y": 40
+        }
+      ],
+      "props": {
+        "rowHeight": 20,
+        "items": [
+          "Magefist Gloves;2;10000",
+          "Mageflame Cloak;2;20900",
+          "Magenta Dye;1;1854",
+          "Mageroyal;1;72",
+          "Mageweave Bag;1;6470",
+          "Mageweave Bandage;1;400",
+          "Mageweave Cloth;1;459",
+          "Mageweave Reagent Pouch;1;21900",
+          "\"Mage-Eye\" Blunderbuss;2;3800",
+          "Belt of the Archmage;4;5490000",
+          "Black Mageweave Boots;1;11000",
+          "Black Mageweave Gloves;1;4445",
+          "Black Mageweave Headband;1;9900",
+          "Black Mageweave Robe;1;5259",
+          "Black Mageweave Shoulders;1;9794",
+          "Black Mageweave Vest;1;4929",
+          "Bolt of Mageweave;1;2500"
+        ],
+        "rowStyle": "item",
+        "backdrop": false,
+        "stripes": false
+      },
+      "scripts": {
+        "OnRowUpdate": {
+          "handler": "OnItemRowUpdate"
+        },
+        "OnRowClick": {
+          "handler": "OnItemRowClick"
+        }
+      },
+      "parent": "pricesPage",
+      "size": {
+        "w": 294
+      }
+    },
+    "syncCheck": {
+      "id": "syncCheck",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMLEFT",
+          "x": 12,
+          "y": 10
+        }
+      ],
+      "props": {
+        "text": "Sync with guildies",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnSyncClick"
+        }
+      },
+      "parent": "pricesPage",
+      "size": {
+        "w": 24,
+        "h": 24
+      }
+    },
+    "detail": {
+      "id": "detail",
+      "type": "Frame",
+      "children": [
+        "itemIcon",
+        "itemName",
+        "now",
+        "stats",
+        "depth",
+        "value",
+        "btnWatch",
+        "btnBuy",
+        "btnPop",
+        "res1m",
+        "res5m",
+        "res15m",
+        "res30m",
+        "res1h",
+        "res4h",
+        "res12h",
+        "res1D",
+        "res3D",
+        "res1W",
+        "res1M",
+        "res3M",
+        "btnStyle",
+        "smaCheck",
+        "smaLabel",
+        "smaBox",
+        "emaCheck",
+        "emaLabel",
+        "emaBox",
+        "btnClear",
+        "btnLine",
+        "btnVLine",
+        "btnHLine",
+        "priceGraph",
+        "maLegend",
+        "toolHint",
+        "depthTitle",
+        "depthGraph",
+        "depthBeyond",
+        "range",
+        "legend"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 318,
+          "y": 0
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {},
+      "parent": "pricesPage"
+    },
+    "itemIcon": {
+      "id": "itemIcon",
+      "type": "Frame",
+      "children": [
+        "itemIconTexture"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -8
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnEnter": {
+          "handler": "OnItemIconEnter"
+        },
+        "OnLeave": {
+          "handler": "OnItemIconLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 36,
+        "h": 36
+      }
+    },
+    "itemIconTexture": {
+      "id": "itemIconTexture",
+      "type": "Texture",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "texture": "Interface\\Icons\\INV_Fabric_Mageweave_01",
+        "color": "#ffffff"
+      },
+      "scripts": {},
+      "parent": "itemIcon"
+    },
+    "itemName": {
+      "id": "itemName",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativeTo": "itemIcon",
+          "relativePoint": "TOPRIGHT",
+          "x": 10,
+          "y": -1
+        },
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "detail",
+          "relativePoint": "TOPRIGHT",
+          "x": -242,
+          "y": -9
+        }
+      ],
+      "props": {
+        "text": "Mageweave Cloth",
+        "font": "GameFontNormalLarge",
+        "color": "#ffffff",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "now": {
+      "id": "now",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativeTo": "itemIcon",
+          "relativePoint": "TOPRIGHT",
+          "x": 10,
+          "y": -22
+        }
+      ],
+      "props": {
+        "text": "Last seen: 4|cffc7c7cfs|r 59|cffeda55fc|r, just now",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "stats": {
+      "id": "stats",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -52
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -52
+        }
+      ],
+      "props": {
+        "text": "Over 17 days: lowest 1|cffc7c7cfs|r 19|cffeda55fc|r, highest 5|cffc7c7cfs|r 76|cffeda55fc|r.  7-day average: 4|cffc7c7cfs|r 27|cffeda55fc|r.",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "depth": {
+      "id": "depth",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -67
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -67
+        }
+      ],
+      "props": {
+        "text": "Market depth, just now: 14278 listed from 4|cffc7c7cfs|r 59|cffeda55fc|r to 43|cffffd100g|r 30|cffc7c7cfs|r, 50% at 5|cffc7c7cfs|r or less, average 10|cffc7c7cfs|r 60|cffeda55fc|r |cff808080(hover the chart for all)|r",
+        "font": "GameFontHighlightSmall",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "value": {
+      "id": "value",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -82
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -82
+        }
+      ],
+      "props": {
+        "text": "Market value: 4|cffc7c7cfs|r 59|cffeda55fc|r - 5|cffc7c7cfs|r   Deposit: 50|cffeda55fc|r (24h)",
+        "font": "GameFontHighlightSmall",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "btnWatch": {
+      "id": "btnWatch",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -20,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Watch"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnWatchClick"
+        },
+        "OnEnter": {
+          "handler": "OnWatchEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 80,
+        "h": 20
+      }
+    },
+    "btnBuy": {
+      "id": "btnBuy",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "btnWatch",
+          "relativePoint": "TOPLEFT",
+          "x": -4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Buy",
+        "tooltip": "Opens it on the auction house's Buy page, with its listings to buy from."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnBuyClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 60,
+        "h": 20
+      }
+    },
+    "btnPop": {
+      "id": "btnPop",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -168,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Pop out"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnPopClick"
+        },
+        "OnEnter": {
+          "handler": "OnPopEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "res1m": {
+      "id": "res1m",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1m"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res5m": {
+      "id": "res5m",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 35,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "5m"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res15m": {
+      "id": "res15m",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 70,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "15m"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res30m": {
+      "id": "res30m",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 105,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "30m"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res1h": {
+      "id": "res1h",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 140,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1h"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res4h": {
+      "id": "res4h",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 175,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "4h"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res12h": {
+      "id": "res12h",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 210,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "12h"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res1D": {
+      "id": "res1D",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 245,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1D"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res3D": {
+      "id": "res3D",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 280,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "3D"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res1W": {
+      "id": "res1W",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 315,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1W"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res1M": {
+      "id": "res1M",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 350,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1M"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res3M": {
+      "id": "res3M",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 385,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "3M"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "btnStyle": {
+      "id": "btnStyle",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -20,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "Line"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnStyleClick"
+        },
+        "OnEnter": {
+          "handler": "OnStyleEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "smaCheck": {
+      "id": "smaCheck",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -123
+        }
+      ],
+      "props": {
+        "text": ""
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnAverageClick"
+        },
+        "OnEnter": {
+          "handler": "OnAverageEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "smaLabel": {
+      "id": "smaLabel",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "relativeTo": "smaCheck",
+          "relativePoint": "RIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "SMA",
+        "font": "GameFontHighlightSmall",
+        "color": "#4dd9ff"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "smaBox": {
+      "id": "smaBox",
+      "type": "EditBox",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 58,
+          "y": -125
+        }
+      ],
+      "props": {
+        "text": "20",
+        "numeric": true,
+        "maxLetters": 3
+      },
+      "scripts": {
+        "OnEnterPressed": {
+          "handler": "OnAverageEnterPressed"
+        },
+        "OnEscapePressed": {
+          "handler": "OnAverageEscapePressed"
+        },
+        "OnEditFocusLost": {
+          "handler": "OnAverageFocusLost"
+        },
+        "OnEnter": {
+          "handler": "OnAverageEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 30,
+        "h": 18
+      }
+    },
+    "emaCheck": {
+      "id": "emaCheck",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 100,
+          "y": -123
+        }
+      ],
+      "props": {
+        "text": ""
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnAverageClick"
+        },
+        "OnEnter": {
+          "handler": "OnAverageEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "emaLabel": {
+      "id": "emaLabel",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "relativeTo": "emaCheck",
+          "relativePoint": "RIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "EMA",
+        "font": "GameFontHighlightSmall",
+        "color": "#ff73d9"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "emaBox": {
+      "id": "emaBox",
+      "type": "EditBox",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 158,
+          "y": -125
+        }
+      ],
+      "props": {
+        "text": "9",
+        "numeric": true,
+        "maxLetters": 3
+      },
+      "scripts": {
+        "OnEnterPressed": {
+          "handler": "OnAverageEnterPressed"
+        },
+        "OnEscapePressed": {
+          "handler": "OnAverageEscapePressed"
+        },
+        "OnEditFocusLost": {
+          "handler": "OnAverageFocusLost"
+        },
+        "OnEnter": {
+          "handler": "OnAverageEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 30,
+        "h": 18
+      }
+    },
+    "btnClear": {
+      "id": "btnClear",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -20,
+          "y": -124
+        }
+      ],
+      "props": {
+        "text": "Clear",
+        "tooltip": "Removes this item's lines."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnClearDrawingsClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 48,
+        "h": 20
+      }
+    },
+    "btnLine": {
+      "id": "btnLine",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -72,
+          "y": -124
+        }
+      ],
+      "props": {
+        "text": "Line",
+        "tooltip": "Trend line: click its start on the chart, then its end."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnToolClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 44,
+        "h": 20
+      }
+    },
+    "btnVLine": {
+      "id": "btnVLine",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -120,
+          "y": -124
+        }
+      ],
+      "props": {
+        "text": "V line",
+        "tooltip": "Vertical line: click a time on the chart."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnToolClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 52,
+        "h": 20
+      }
+    },
+    "btnHLine": {
+      "id": "btnHLine",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -176,
+          "y": -124
+        }
+      ],
+      "props": {
+        "text": "H line",
+        "tooltip": "Horizontal line: click a price on the chart."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnToolClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 52,
+        "h": 20
+      }
+    },
+    "priceGraph": {
+      "id": "priceGraph",
+      "type": "Custom",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 74,
+          "y": -156
+        }
+      ],
+      "props": {
+        "builder": "BuildPriceGraph",
+        "label": "price history: candles, line or depth, volume bars, axes (NewGraph, DrawChart)",
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseWheel": {
+          "handler": "OnGraphMouseWheel"
+        },
+        "OnMouseUp": {
+          "handler": "OnGraphMouseUp"
+        },
+        "OnEnter": {
+          "handler": "OnGraphEnter"
+        },
+        "OnLeave": {
+          "handler": "OnGraphLeave"
+        },
+        "OnUpdate": {
+          "handler": "OnGraphUpdate"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 448,
+        "h": 213
+      }
+    },
+    "maLegend": {
+      "id": "maLegend",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativeTo": "priceGraph",
+          "relativePoint": "TOPLEFT",
+          "x": 6,
+          "y": -4
+        }
+      ],
+      "props": {
+        "text": "",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "toolHint": {
+      "id": "toolHint",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "priceGraph",
+          "relativePoint": "TOPRIGHT",
+          "x": -6,
+          "y": -4
+        }
+      ],
+      "props": {
+        "text": "",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "depthTitle": {
+      "id": "depthTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMLEFT",
+          "relativeTo": "detail",
+          "relativePoint": "TOPLEFT",
+          "x": 74,
+          "y": -401
+        }
+      ],
+      "props": {
+        "text": "Market depth, latest, just now: 14278 listed  |cff808080(units listed up to each price)|r",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "depthGraph": {
+      "id": "depthGraph",
+      "type": "Custom",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 74,
+          "y": -405
+        }
+      ],
+      "props": {
+        "builder": "BuildDepthGraph",
+        "label": "market depth: units listed up to each price (DrawDepth)",
+        "mouse": true
+      },
+      "scripts": {
+        "OnEnter": {
+          "handler": "OnDepthEnter"
+        },
+        "OnLeave": {
+          "handler": "OnDepthLeave"
+        },
+        "OnUpdate": {
+          "handler": "OnDepthUpdate"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 448,
+        "h": 143
+      }
+    },
+    "depthBeyond": {
+      "id": "depthBeyond",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "depthGraph",
+          "relativePoint": "TOPRIGHT",
+          "x": -4,
+          "y": -4
+        }
+      ],
+      "props": {
+        "text": "100%: 43|cffffd100g|r 30|cffc7c7cfs|r >",
+        "font": "GameFontDisableSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "range": {
+      "id": "range",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMLEFT",
+          "relativeTo": "detail",
+          "relativePoint": "BOTTOMLEFT",
+          "x": 74,
+          "y": 14
+        }
+      ],
+      "props": {
+        "text": "18 Oct  to  16 Dec",
+        "font": "GameFontDisableSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "legend": {
+      "id": "legend",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -20,
+          "y": 14
+        }
+      ],
+      "props": {
+        "text": "|cffffd100—|r last price   |cff5999ff■|r lowest to highest",
+        "font": "GameFontDisableSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "dealsPage": {
+      "id": "dealsPage",
+      "type": "Frame",
+      "children": [
+        "dealsFilters",
+        "dealsRefresh",
+        "dealsHeader",
+        "dealsTable",
+        "buyBar",
+        "dealsMenu"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {
+        "OnShow": {
+          "handler": "OnViewShow"
+        },
+        "OnSizeChanged": {
+          "handler": "OnViewSizeChanged"
+        },
+        "OnHide": {
+          "handler": "OnViewHide"
+        }
+      },
+      "parent": "tabs"
+    },
+    "dealsFilters": {
+      "id": "dealsFilters",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -6
+        }
+      ],
+      "props": {
+        "text": "Filters"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFiltersClick"
+        }
+      },
+      "parent": "dealsPage",
+      "size": {
+        "w": 90,
+        "h": 22
+      }
+    },
+    "dealsRefresh": {
+      "id": "dealsRefresh",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -108,
+          "y": -6
+        }
+      ],
+      "props": {
+        "text": "Refresh",
+        "tooltip": "Looks at the listings of the items shown again at the auction house (it must be open), top rows first, for fresh prices."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnRefreshClick"
+        }
+      },
+      "parent": "dealsPage",
+      "size": {
+        "w": 80,
+        "h": 22
+      }
+    },
+    "dealsHeader": {
+      "id": "dealsHeader",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -194,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "1 deal among 2 items seen in the last 2 hours: below vendor, below disenchanting's average, 30%+ below the usual price, or at your watchlist price; each unit makes 1|cffeda55fc|r or more. Return: profit per gold spent. Risk: that disenchanting one brings less. 1+: only the lowest listing known.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "dealsPage"
+    },
+    "dealsTable": {
+      "id": "dealsTable",
+      "type": "Table",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -47
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -12,
+          "y": 42
+        }
+      ],
+      "props": {
+        "columns": [
+          {
+            "key": "item",
+            "title": "Item",
+            "kind": "item",
+            "sortable": true,
+            "sample": [
+              "Silver Rod;1"
+            ]
+          },
+          {
+            "key": "why",
+            "title": "Why",
+            "width": 81,
+            "sortable": true,
+            "sample": [
+              "your price"
+            ]
+          },
+          {
+            "key": "units",
+            "title": "Units",
+            "width": 44,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "178"
+            ]
+          },
+          {
+            "key": "each",
+            "title": "Each",
+            "width": 78,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "599"
+            ]
+          },
+          {
+            "key": "worth",
+            "title": "Worth",
+            "width": 78,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "600"
+            ]
+          },
+          {
+            "key": "off",
+            "title": "Off",
+            "width": 44,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "0%"
+            ]
+          },
+          {
+            "key": "profit",
+            "title": "Profit",
+            "width": 83,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "|cff33ff331s 78c|r"
+            ]
+          },
+          {
+            "key": "roi",
+            "title": "Return",
+            "width": 54,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "0%"
+            ]
+          },
+          {
+            "key": "risk",
+            "title": "Risk",
+            "width": 44,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "|cff808080-|r"
+            ]
+          },
+          {
+            "key": "trust",
+            "title": "Trust",
+            "width": 44,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "|cff33ff33100|r"
+            ]
+          },
+          {
+            "key": "deposit",
+            "title": "Deposit",
+            "width": 62,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "15"
+            ]
+          },
+          {
+            "key": "seen",
+            "title": "Seen",
+            "width": 66,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "|cff33ff332 min|r"
+            ]
+          }
+        ],
+        "rowHeight": 20,
+        "headerHeight": 18,
+        "backdrop": false,
+        "stripes": false,
+        "selectable": false,
+        "sortsItself": false,
+        "sortColumn": "profit",
+        "sortDescending": true,
+        "emptyText": ""
+      },
+      "scripts": {
+        "OnRowUpdate": {
+          "handler": "OnRowUpdate"
+        },
+        "OnRowClick": {
+          "handler": "OnRowClick"
+        },
+        "OnRowEnter": {
+          "handler": "OnRowEnter"
+        },
+        "OnSortChanged": {
+          "handler": "OnSortChanged"
+        }
+      },
+      "parent": "dealsPage"
+    },
+    "buyBar": {
+      "id": "buyBar",
+      "type": "Frame",
+      "children": [
+        "btnBuyNext",
+        "btnSkip",
+        "buyText"
+      ],
+      "anchors": [
+        {
+          "point": "BOTTOMLEFT",
+          "x": 12,
+          "y": 8
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -12,
+          "y": 8
+        }
+      ],
+      "props": {},
+      "scripts": {},
+      "parent": "dealsPage",
+      "size": {
+        "h": 24
+      }
+    },
+    "btnBuyNext": {
+      "id": "btnBuyNext",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "RIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Next deal"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnBuyNextClick"
+        }
+      },
+      "parent": "buyBar",
+      "size": {
+        "w": 96,
+        "h": 22
+      },
+      "globalName": "AHBroadcastBuyButton"
+    },
+    "btnSkip": {
+      "id": "btnSkip",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "RIGHT",
+          "relativeTo": "btnBuyNext",
+          "relativePoint": "LEFT",
+          "x": -6,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Skip"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnSkipClick"
+        }
+      },
+      "parent": "buyBar",
+      "size": {
+        "w": 64,
+        "h": 22
+      }
+    },
+    "buyText": {
+      "id": "buyText",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "x": 4,
+          "y": 0
+        },
+        {
+          "point": "RIGHT",
+          "relativeTo": "btnSkip",
+          "relativePoint": "LEFT",
+          "x": -8,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Pick a deal, or press Next deal.",
+        "font": "GameFontHighlightSmall",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "buyBar"
+    },
+    "dealsMenu": {
+      "id": "dealsMenu",
+      "type": "Frame",
+      "children": [
+        "dealsFilter1",
+        "dealsFilter2",
+        "dealsFilter3",
+        "dealsFilter4",
+        "dealsFilter5",
+        "dealsFilter6",
+        "dealsFilter7"
+      ],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "dealsFilters",
+          "relativePoint": "BOTTOMRIGHT",
+          "x": 0,
+          "y": -2
+        }
+      ],
+      "props": {
+        "backdrop": "tooltip",
+        "mouse": true,
+        "strata": "DIALOG",
+        "hidden": false
+      },
+      "scripts": {},
+      "parent": "dealsPage",
+      "size": {
+        "w": 220,
+        "h": 166
+      }
+    },
+    "dealsFilter1": {
+      "id": "dealsFilter1",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -6
+        }
+      ],
+      "props": {
+        "text": "Below vendor price",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "dealsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "dealsFilter2": {
+      "id": "dealsFilter2",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -28
+        }
+      ],
+      "props": {
+        "text": "Disenchant",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "dealsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "dealsFilter3": {
+      "id": "dealsFilter3",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -50
+        }
+      ],
+      "props": {
+        "text": "Below the usual price",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "dealsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "dealsFilter4": {
+      "id": "dealsFilter4",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -72
+        }
+      ],
+      "props": {
+        "text": "Your watchlist price",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "dealsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "dealsFilter5": {
+      "id": "dealsFilter5",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -94
+        }
+      ],
+      "props": {
+        "text": "Disenchant risk 25% or less",
+        "font": "GameFontHighlightSmall",
+        "checked": false
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "dealsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "dealsFilter6": {
+      "id": "dealsFilter6",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -116
+        }
+      ],
+      "props": {
+        "text": "Every unit known (no 1+)",
+        "font": "GameFontHighlightSmall",
+        "checked": false
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "dealsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "dealsFilter7": {
+      "id": "dealsFilter7",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -138
+        }
+      ],
+      "props": {
+        "text": "Trust 75 or more",
+        "font": "GameFontHighlightSmall",
+        "checked": false
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "dealsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "watchlistPage": {
+      "id": "watchlistPage",
+      "type": "Frame",
+      "children": [
+        "watchlistHeader",
+        "watchlistTable"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {
+        "OnShow": {
+          "handler": "OnViewShow"
+        },
+        "OnSizeChanged": {
+          "handler": "OnViewSizeChanged"
+        },
+        "OnHide": {
+          "handler": "OnViewHide"
+        }
+      },
+      "parent": "tabs"
+    },
+    "watchlistHeader": {
+      "id": "watchlistHeader",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "3 items watched: an alert when one shows up at your price or less (in your scans or a guildie's).",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "watchlistPage"
+    },
+    "watchlistTable": {
+      "id": "watchlistTable",
+      "type": "Table",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -41
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -12,
+          "y": 12
+        }
+      ],
+      "props": {
+        "columns": [
+          {
+            "key": "item",
+            "title": "Item",
+            "kind": "item",
+            "sortable": false,
+            "sample": [
+              "Silk Cloth;1",
+              "Tin Bar;1",
+              "Mageweave Cloth;1"
+            ]
+          },
+          {
+            "key": "below",
+            "title": "Your price",
+            "width": 106,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": false,
+            "sample": [
+              "150",
+              "180",
+              "400"
+            ]
+          },
+          {
+            "key": "now",
+            "title": "Now",
+            "width": 106,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": false,
+            "sample": [
+              "188",
+              "190",
+              "459"
+            ]
+          },
+          {
+            "key": "seen",
+            "title": "Seen",
+            "width": 116,
+            "justify": "RIGHT",
+            "sortable": false,
+            "sample": [
+              "2 min ago"
+            ]
+          },
+          {
+            "key": "note",
+            "title": "",
+            "width": 156,
+            "sortable": false,
+            "sample": [
+              ""
+            ]
+          }
+        ],
+        "rowHeight": 20,
+        "headerHeight": 18,
+        "backdrop": false,
+        "stripes": false,
+        "selectable": false,
+        "sortsItself": false,
+        "sortColumn": "",
+        "sortDescending": false,
+        "emptyText": ""
+      },
+      "scripts": {
+        "OnRowUpdate": {
+          "handler": "OnRowUpdate"
+        },
+        "OnRowClick": {
+          "handler": "OnRowClick"
+        },
+        "OnRowEnter": {
+          "handler": "OnRowEnter"
+        },
+        "OnSortChanged": {
+          "handler": "OnSortChanged"
+        }
+      },
+      "parent": "watchlistPage"
+    },
+    "craftingPage": {
+      "id": "craftingPage",
+      "type": "Frame",
+      "children": [
+        "craftingFilters",
+        "craftingRefresh",
+        "craftingHeader",
+        "craftingTable",
+        "craftingMenu"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {
+        "OnShow": {
+          "handler": "OnViewShow"
+        },
+        "OnSizeChanged": {
+          "handler": "OnViewSizeChanged"
+        },
+        "OnHide": {
+          "handler": "OnViewHide"
+        }
+      },
+      "parent": "tabs"
+    },
+    "craftingFilters": {
+      "id": "craftingFilters",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -6
+        }
+      ],
+      "props": {
+        "text": "Filters"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFiltersClick"
+        }
+      },
+      "parent": "craftingPage",
+      "size": {
+        "w": 90,
+        "h": 22
+      }
+    },
+    "craftingRefresh": {
+      "id": "craftingRefresh",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -108,
+          "y": -6
+        }
+      ],
+      "props": {
+        "text": "Refresh",
+        "tooltip": "Looks at the listings of the items shown again at the auction house (it must be open), top rows first, for fresh prices."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnRefreshClick"
+        }
+      },
+      "parent": "craftingPage",
+      "size": {
+        "w": 80,
+        "h": 22
+      }
+    },
+    "craftingHeader": {
+      "id": "craftingHeader",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -194,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "70 recipes. Cost: reagents at the AH or a vendor, whichever is cheaper. Brings: the cheapest 5% listed, after the 5% cut. Listed, Median: market depth. Deposit: to post (given back when it sells; |cff808080~|r estimated). Click a title to sort.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "craftingPage"
+    },
+    "craftingTable": {
+      "id": "craftingTable",
+      "type": "Table",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -41
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -12,
+          "y": 12
+        }
+      ],
+      "props": {
+        "columns": [
+          {
+            "key": "item",
+            "title": "Makes",
+            "kind": "item",
+            "sortable": true,
+            "sample": [
+              "Basic Campfire;1",
+              "Coarse Grinding Stone;1",
+              "First Aid Kit;1",
+              "Coarse Sharpening Stone;1",
+              "Rainbow Fin Albacore;1",
+              "Mithril Head Trout;1",
+              "Roasted Boar Meat;1",
+              "Crab Cake;1",
+              "Rough Bronze Leggings;1",
+              "Tin Bar;1"
+            ]
+          },
+          {
+            "key": "cost",
+            "title": "Cost",
+            "width": 74,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "35",
+              "158",
+              "35",
+              "79",
+              "16",
+              "36",
+              "136",
+              "420",
+              "1380",
+              "198"
+            ]
+          },
+          {
+            "key": "value",
+            "title": "Brings",
+            "width": 74,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "88",
+              "235",
+              "93",
+              "118",
+              "17",
+              "35",
+              "32",
+              "108",
+              "545",
+              "190"
+            ]
+          },
+          {
+            "key": "profit",
+            "title": "Profit",
+            "width": 79,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "|cff33ff3353c|r",
+              "|cff33ff3377c|r",
+              "|cff33ff3358c|r",
+              "|cff33ff3339c|r",
+              "|cff33ff331c|r",
+              "|cffff6633-1c|r",
+              "|cffff6633-1s 4c|r",
+              "|cffff6633-3s 12c|r",
+              "|cffff6633-8s 35c|r",
+              "|cffff6633-8c|r"
+            ]
+          },
+          {
+            "key": "margin",
+            "title": "Margin",
+            "width": 52,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "151%",
+              "49%",
+              "166%",
+              "49%",
+              "6%",
+              "-3%",
+              "-76%",
+              "-74%",
+              "-61%",
+              "-4%"
+            ]
+          },
+          {
+            "key": "sold",
+            "title": "Sold/day",
+            "width": 57,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "|cff808080-|r"
+            ]
+          },
+          {
+            "key": "listed",
+            "title": "Listed",
+            "width": 52,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "6166",
+              "2488",
+              "561",
+              "1462",
+              "557",
+              "3360",
+              "471",
+              "1216",
+              "559",
+              "4749"
+            ]
+          },
+          {
+            "key": "median",
+            "title": "Median",
+            "width": 74,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "103",
+              "278",
+              "100",
+              "130",
+              "29",
+              "45",
+              "39",
+              "128",
+              "624",
+              "215"
+            ]
+          },
+          {
+            "key": "deposit",
+            "title": "Deposit",
+            "width": 63,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "1",
+              "2",
+              "1",
+              "2",
+              "1",
+              "1",
+              "1",
+              "5",
+              "115",
+              "7"
+            ]
+          },
+          {
+            "key": "who",
+            "title": "Known by",
+            "width": 107,
+            "sortable": true,
+            "sample": [
+              "Alt (Cooking)",
+              "Alt (Blacksmithing)",
+              "Alt (First Aid)",
+              "Alt (Blacksmithing)",
+              "Alt (Cooking)",
+              "Alt (Cooking)",
+              "Alt (Cooking)",
+              "Alt (Cooking)",
+              "Alt (Blacksmithing)",
+              "Alt (Mining)"
+            ]
+          },
+          {
+            "key": "seen",
+            "title": "Seen",
+            "width": 63,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "|cff33ff33just now|r",
+              "|cffff66332 days ago|r",
+              "|cffff66332 days ago|r",
+              "|cffff66332 days ago|r",
+              "|cffff66332 days ago|r",
+              "|cffff66332 days ago|r",
+              "|cffff66332 days ago|r",
+              "|cffff66332 days ago|r",
+              "|cffff66332 days ago|r",
+              "|cffff66332 days ago|r"
+            ]
+          }
+        ],
+        "rowHeight": 20,
+        "headerHeight": 18,
+        "backdrop": false,
+        "stripes": false,
+        "selectable": false,
+        "sortsItself": false,
+        "sortColumn": "seen",
+        "sortDescending": true,
+        "emptyText": ""
+      },
+      "scripts": {
+        "OnRowUpdate": {
+          "handler": "OnRowUpdate"
+        },
+        "OnRowClick": {
+          "handler": "OnRowClick"
+        },
+        "OnRowEnter": {
+          "handler": "OnRowEnter"
+        },
+        "OnSortChanged": {
+          "handler": "OnSortChanged"
+        }
+      },
+      "parent": "craftingPage"
+    },
+    "craftingMenu": {
+      "id": "craftingMenu",
+      "type": "Frame",
+      "children": [
+        "craftingFilter1",
+        "craftingFilter2",
+        "craftingFilter3",
+        "craftingFilter4",
+        "craftingFilter5",
+        "craftingFilter6",
+        "craftingFilter7"
+      ],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "craftingFilters",
+          "relativePoint": "BOTTOMRIGHT",
+          "x": 0,
+          "y": -2
+        }
+      ],
+      "props": {
+        "backdrop": "tooltip",
+        "mouse": true,
+        "strata": "DIALOG",
+        "hidden": true
+      },
+      "scripts": {},
+      "parent": "craftingPage",
+      "size": {
+        "w": 220,
+        "h": 166
+      }
+    },
+    "craftingFilter1": {
+      "id": "craftingFilter1",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -6
+        }
+      ],
+      "props": {
+        "text": "Profitable only",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "craftingMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "craftingFilter2": {
+      "id": "craftingFilter2",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -28
+        }
+      ],
+      "props": {
+        "text": "Margin 20% or more",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "craftingMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "craftingFilter3": {
+      "id": "craftingFilter3",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -50
+        }
+      ],
+      "props": {
+        "text": "Every reagent has a price",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "craftingMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "craftingFilter4": {
+      "id": "craftingFilter4",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -72
+        }
+      ],
+      "props": {
+        "text": "Has a market price",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "craftingMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "craftingFilter5": {
+      "id": "craftingFilter5",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -94
+        }
+      ],
+      "props": {
+        "text": "Sells (sold per day known)",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "craftingMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "craftingFilter6": {
+      "id": "craftingFilter6",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -116
+        }
+      ],
+      "props": {
+        "text": "Listed at the auction house",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "craftingMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "craftingFilter7": {
+      "id": "craftingFilter7",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -138
+        }
+      ],
+      "props": {
+        "text": "Has a market depth",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "craftingMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "auctionsPage": {
+      "id": "auctionsPage",
+      "type": "Frame",
+      "children": [
+        "auctionsRefresh",
+        "auctionsHeader",
+        "auctionsTable"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {
+        "OnShow": {
+          "handler": "OnViewShow"
+        },
+        "OnSizeChanged": {
+          "handler": "OnViewSizeChanged"
+        },
+        "OnHide": {
+          "handler": "OnViewHide"
+        }
+      },
+      "parent": "tabs"
+    },
+    "auctionsRefresh": {
+      "id": "auctionsRefresh",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -6
+        }
+      ],
+      "props": {
+        "text": "Refresh",
+        "tooltip": "Looks at the listings of the items shown again at the auction house (it must be open), top rows first, for fresh prices."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnRefreshClick"
+        }
+      },
+      "parent": "auctionsPage",
+      "size": {
+        "w": 80,
+        "h": 22
+      }
+    },
+    "auctionsHeader": {
+      "id": "auctionsHeader",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -98,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "12 auctions on 2 characters; 2 undercut.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "auctionsPage"
+    },
+    "auctionsTable": {
+      "id": "auctionsTable",
+      "type": "Table",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -41
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -12,
+          "y": 12
+        }
+      ],
+      "props": {
+        "columns": [
+          {
+            "key": "item",
+            "title": "Item",
+            "kind": "item",
+            "sortable": true,
+            "sample": [
+              "Silk Cloth;1",
+              "Tin Bar;1"
+            ]
+          },
+          {
+            "key": "char",
+            "title": "Character",
+            "width": 96,
+            "sortable": true,
+            "sample": [
+              "Alt"
+            ]
+          },
+          {
+            "key": "qty",
+            "title": "Qty",
+            "width": 42,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "20",
+              "10"
+            ]
+          },
+          {
+            "key": "unit",
+            "title": "Yours",
+            "width": 80,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "190",
+              "195"
+            ]
+          },
+          {
+            "key": "lowest",
+            "title": "Lowest",
+            "width": 80,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "188",
+              "190"
+            ]
+          },
+          {
+            "key": "status",
+            "title": "Status",
+            "width": 116,
+            "sortable": true,
+            "sample": [
+              "|cffff6633undercut|r"
+            ]
+          },
+          {
+            "key": "post",
+            "title": "Post at",
+            "width": 80,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "187",
+              "189"
+            ]
+          },
+          {
+            "key": "sells",
+            "title": "Sells",
+            "width": 126,
+            "sortable": true,
+            "sample": [
+              "about 2 a day"
+            ]
+          },
+          {
+            "key": "ends",
+            "title": "Ends",
+            "width": 68,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "11 h"
+            ]
+          }
+        ],
+        "rowHeight": 20,
+        "headerHeight": 18,
+        "backdrop": false,
+        "stripes": false,
+        "selectable": false,
+        "sortsItself": false,
+        "sortColumn": "",
+        "sortDescending": false,
+        "emptyText": ""
+      },
+      "scripts": {
+        "OnRowUpdate": {
+          "handler": "OnRowUpdate"
+        },
+        "OnRowClick": {
+          "handler": "OnRowClick"
+        },
+        "OnRowEnter": {
+          "handler": "OnRowEnter"
+        },
+        "OnSortChanged": {
+          "handler": "OnSortChanged"
+        }
+      },
+      "parent": "auctionsPage"
+    },
+    "bagsPage": {
+      "id": "bagsPage",
+      "type": "Frame",
+      "children": [
+        "bagsFilters",
+        "bagsHeader",
+        "bagsTable",
+        "bagsMenu"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {
+        "OnShow": {
+          "handler": "OnViewShow"
+        },
+        "OnSizeChanged": {
+          "handler": "OnViewSizeChanged"
+        },
+        "OnHide": {
+          "handler": "OnViewHide"
+        }
+      },
+      "parent": "tabs"
+    },
+    "bagsFilters": {
+      "id": "bagsFilters",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -6
+        }
+      ],
+      "props": {
+        "text": "Filters"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFiltersClick"
+        }
+      },
+      "parent": "bagsPage",
+      "size": {
+        "w": 90,
+        "h": 22
+      }
+    },
+    "bagsHeader": {
+      "id": "bagsHeader",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -108,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "This character's bags, by what brings the most: auction house 9|cffffd100g|r 66|cffc7c7cfs|r (after the 5% cut), vendor 5|cffc7c7cfs|r, disenchanting 0|cffeda55fc|r (average). Soulbound items can't go to the auction house.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "bagsPage"
+    },
+    "bagsTable": {
+      "id": "bagsTable",
+      "type": "Table",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -41
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -12,
+          "y": 12
+        }
+      ],
+      "props": {
+        "columns": [
+          {
+            "key": "item",
+            "title": "Item",
+            "kind": "item",
+            "sortable": true,
+            "sample": [
+              "Waylaid Crate: Journeyman Helm;1",
+              "Wool Cloth;1",
+              "Silk Cloth;1",
+              "Tin Ore;1",
+              "Greater Astral Essence;1",
+              "Coarse Grinding Stone;1",
+              "Spider's Silk;1",
+              "Copper Bar;1",
+              "Tin Bar;1",
+              "Bronze Bar;1"
+            ]
+          },
+          {
+            "key": "count",
+            "title": "Qty",
+            "width": 46,
+            "justify": "RIGHT",
+            "sortable": true,
+            "sample": [
+              "3",
+              "58",
+              "48",
+              "40",
+              "3",
+              "19",
+              "4",
+              "19",
+              "19",
+              "12"
+            ]
+          },
+          {
+            "key": "best",
+            "title": "Best",
+            "width": 86,
+            "sortable": true,
+            "sample": [
+              "Auction"
+            ]
+          },
+          {
+            "key": "each",
+            "title": "Each",
+            "width": 80,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "4541",
+              "184",
+              "188",
+              "191",
+              "2081",
+              "235",
+              "1048",
+              "197",
+              "190",
+              "225"
+            ]
+          },
+          {
+            "key": "total",
+            "title": "Total",
+            "width": 90,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": true,
+            "sample": [
+              "13600",
+              "10600",
+              "9024",
+              "7640",
+              "6243",
+              "4465",
+              "4192",
+              "3743",
+              "3610",
+              "2700"
+            ]
+          },
+          {
+            "key": "others",
+            "title": "Others",
+            "width": 266,
+            "sortable": true,
+            "sample": [
+              "",
+              "|cff808080vendor 33c|r",
+              "|cff808080vendor 1s 50c|r",
+              "|cff808080vendor 25c|r",
+              "|cff808080vendor 1c|r",
+              "|cff808080vendor 10c|r",
+              "|cff808080vendor 3s 87c|r",
+              "|cff808080vendor 10c|r",
+              "|cff808080vendor 35c|r",
+              "|cff808080vendor 50c|r"
+            ]
+          }
+        ],
+        "rowHeight": 20,
+        "headerHeight": 18,
+        "backdrop": false,
+        "stripes": false,
+        "selectable": false,
+        "sortsItself": false,
+        "sortColumn": "total",
+        "sortDescending": true,
+        "emptyText": ""
+      },
+      "scripts": {
+        "OnRowUpdate": {
+          "handler": "OnRowUpdate"
+        },
+        "OnRowClick": {
+          "handler": "OnRowClick"
+        },
+        "OnRowEnter": {
+          "handler": "OnRowEnter"
+        },
+        "OnSortChanged": {
+          "handler": "OnSortChanged"
+        }
+      },
+      "parent": "bagsPage"
+    },
+    "bagsMenu": {
+      "id": "bagsMenu",
+      "type": "Frame",
+      "children": [
+        "bagsFilter1",
+        "bagsFilter2",
+        "bagsFilter3",
+        "bagsFilter4"
+      ],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "bagsFilters",
+          "relativePoint": "BOTTOMRIGHT",
+          "x": 0,
+          "y": -2
+        }
+      ],
+      "props": {
+        "backdrop": "tooltip",
+        "mouse": true,
+        "strata": "DIALOG",
+        "hidden": true
+      },
+      "scripts": {},
+      "parent": "bagsPage",
+      "size": {
+        "w": 220,
+        "h": 100
+      }
+    },
+    "bagsFilter1": {
+      "id": "bagsFilter1",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -6
+        }
+      ],
+      "props": {
+        "text": "Best at the auction house",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "bagsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "bagsFilter2": {
+      "id": "bagsFilter2",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -28
+        }
+      ],
+      "props": {
+        "text": "Best at a vendor",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "bagsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "bagsFilter3": {
+      "id": "bagsFilter3",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -50
+        }
+      ],
+      "props": {
+        "text": "Best disenchanted",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "bagsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "bagsFilter4": {
+      "id": "bagsFilter4",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 6,
+          "y": -72
+        }
+      ],
+      "props": {
+        "text": "No value known",
+        "font": "GameFontHighlightSmall",
+        "checked": true
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnFilterClick"
+        }
+      },
+      "parent": "bagsMenu",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "ledgerPage": {
+      "id": "ledgerPage",
+      "type": "Frame",
+      "children": [
+        "ledgerHeader",
+        "ledgerTable"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {
+        "OnShow": {
+          "handler": "OnViewShow"
+        },
+        "OnSizeChanged": {
+          "handler": "OnViewSizeChanged"
+        },
+        "OnHide": {
+          "handler": "OnViewHide"
+        }
+      },
+      "parent": "tabs"
+    },
+    "ledgerHeader": {
+      "id": "ledgerHeader",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -8
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Last 7 days: sold 47|cffc7c7cfs|r 22|cffeda55fc|r (after the cut 44|cffc7c7cfs|r 11|cffeda55fc|r), bought 1|cffc7c7cfs|r 29|cffeda55fc|r;  last 30 days: sold 1|cffffd100g|r 59|cffc7c7cfs|r (after the cut 1|cffffd100g|r 49|cffc7c7cfs|r), bought 4|cffc7c7cfs|r 23|cffeda55fc|r. From the auction house's mails (opened mailbox).\nGold: 10|cffffd100g|r 48|cffc7c7cfs|r on 3 characters (7 days +1|cffffd100g|r 86|cffc7c7cfs|r); this session +0|cffeda55fc|r (+0|cffeda55fc|r an hour).",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "ledgerPage"
+    },
+    "ledgerTable": {
+      "id": "ledgerTable",
+      "type": "Table",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -47
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -12,
+          "y": 12
+        }
+      ],
+      "props": {
+        "columns": [
+          {
+            "key": "icon",
+            "title": "",
+            "width": 22,
+            "kind": "icon",
+            "sortable": false
+          },
+          {
+            "key": "when",
+            "title": "When",
+            "width": 96,
+            "sortable": false,
+            "sample": [
+              "14 Dec 18:02",
+              "14 Dec 17:40",
+              "14 Dec 17:40",
+              "14 Dec 17:39",
+              "14 Dec 17:39",
+              "13 Dec 21:10",
+              "13 Dec 20:55",
+              "12 Dec 19:30",
+              "11 Dec 22:04"
+            ]
+          },
+          {
+            "key": "what",
+            "title": "",
+            "width": 58,
+            "sortable": false,
+            "sample": [
+              "|cffffd100bought|r",
+              "|cff33ff33sold|r",
+              "|cff33ff33sold|r",
+              "|cff33ff33sold|r",
+              "|cff33ff33sold|r",
+              "|cff33ff33sold|r",
+              "|cffffd100bought|r",
+              "|cff33ff33sold|r",
+              "|cffffd100bought|r"
+            ]
+          },
+          {
+            "key": "item",
+            "title": "Item",
+            "sortable": false,
+            "sample": [
+              "Lesser Troll's Blood Elixir",
+              "Lion Meat",
+              "Big Bear Meat",
+              "Light Leather",
+              "Gooey Spider Leg",
+              "Blue Overalls",
+              "Minor Troll's Blood Elixir",
+              "Runed Copper Breastplate",
+              "Copper Bar"
+            ]
+          },
+          {
+            "key": "qty",
+            "title": "Qty",
+            "width": 46,
+            "justify": "RIGHT",
+            "sortable": false,
+            "sample": [
+              "1"
+            ]
+          },
+          {
+            "key": "each",
+            "title": "Each",
+            "width": 86,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": false,
+            "sample": [
+              "1",
+              "1",
+              "6",
+              "4",
+              "1",
+              "3500",
+              "2",
+              "1200",
+              "46"
+            ]
+          },
+          {
+            "key": "total",
+            "title": "Total",
+            "width": 96,
+            "justify": "RIGHT",
+            "kind": "money",
+            "sortable": false,
+            "sample": [
+              "1",
+              "1",
+              "6",
+              "4",
+              "1",
+              "3500",
+              "2",
+              "1200",
+              "46"
+            ]
+          },
+          {
+            "key": "who",
+            "title": "Buyer / seller",
+            "width": 126,
+            "sortable": false,
+            "sample": [
+              "Someone",
+              "|cff808080-|r"
+            ]
+          },
+          {
+            "key": "char",
+            "title": "Character",
+            "width": 96,
+            "sortable": false,
+            "sample": [
+              "Alt"
+            ]
+          }
+        ],
+        "rowHeight": 20,
+        "headerHeight": 18,
+        "backdrop": false,
+        "stripes": false,
+        "selectable": false,
+        "sortsItself": false,
+        "sortColumn": "",
+        "sortDescending": false,
+        "emptyText": ""
+      },
+      "scripts": {
+        "OnRowUpdate": {
+          "handler": "OnRowUpdate"
+        },
+        "OnRowClick": {
+          "handler": "OnRowClick"
+        },
+        "OnRowEnter": {
+          "handler": "OnRowEnter"
+        },
+        "OnSortChanged": {
+          "handler": "OnSortChanged"
+        }
+      },
+      "parent": "ledgerPage"
+    },
+    "changelogPage": {
+      "id": "changelogPage",
+      "type": "Frame",
+      "children": [
+        "changelogText"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -32
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {
+        "OnShow": {
+          "handler": "OnViewShow"
+        },
+        "OnSizeChanged": {
+          "handler": "OnViewSizeChanged"
+        },
+        "OnHide": {
+          "handler": "OnViewHide"
+        }
+      },
+      "parent": "tabs"
+    },
+    "changelogText": {
+      "id": "changelogText",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 16,
+          "y": -8
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -16,
+          "y": 8
+        }
+      ],
+      "props": {
+        "text": "3.2.0\nCut-off syncs go on where they were. Packed price history. Faster whispers.",
+        "font": "GameFontHighlightSmall",
+        "justifyV": "TOP"
+      },
+      "scripts": {},
+      "parent": "changelogPage"
+    }
+  },
+  "screen": {
+    "w": 1366,
+    "h": 768
+  }
+}

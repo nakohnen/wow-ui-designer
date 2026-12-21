@@ -126,10 +126,10 @@ export class ProjectStore extends EventEmitter {
 
   // ---- changing ----------------------------------------------------------
 
-  /** A new layout: a root Window of the given size, centred on the screen. */
+  /** A new layout: a root Window of the given size, centred on the screen; or a root GameFrame standing in for a game window. */
   create(
     name: string,
-    opts: { addon?: string; w?: number; h?: number; screen?: { w: number; h: number } } = {},
+    opts: { addon?: string; w?: number; h?: number; screen?: { w: number; h: number }; gameFrame?: string } = {},
     by: ChangeSource = "editor",
     client?: string,
   ): LayoutState {
@@ -137,7 +137,13 @@ export class ProjectStore extends EventEmitter {
     if (this.exists(name)) {
       throw new UserError(`A layout named "${name}" already exists. Pick another name, or change it with the other tools.`, 409);
     }
-    let layout = newLayout(name, opts.screen ? { screen: opts.screen } : undefined);
+    if (opts.gameFrame !== undefined && !isLuaIdentifier(opts.gameFrame)) {
+      throw new UserError(`gameFrame must be a game frame's global name, like AuctionHouseFrame (got "${opts.gameFrame}").`);
+    }
+    let layout = newLayout(name, {
+      ...(opts.screen ? { screen: opts.screen } : {}),
+      ...(opts.gameFrame ? { gameFrame: opts.gameFrame } : {}),
+    });
     const ops: Op[] = [];
     if (opts.addon) ops.push({ op: "setLayout", set: { addon: opts.addon } });
     if (opts.w !== undefined || opts.h !== undefined) {

@@ -30,10 +30,12 @@ import {
   type Guide,
   type Handle,
 } from "../geometry";
-import { addOps, hitAll, moveOps, reanchorOps, resizeOps, subtree } from "../editOps";
+import { addOps, gameFrameDropOps, hitAll, moveOps, reanchorOps, resizeOps, subtree } from "../editOps";
 
 /** The drag-and-drop type for widget types coming from the palette. */
 export const WIDGET_MIME = "application/x-wow-widget";
+/** The drag-and-drop type for the game's own windows coming from the palette. */
+export const GAME_FRAME_MIME = "application/x-wow-game-frame";
 
 const GRID = 8;
 const SNAP_PX = 6;
@@ -235,7 +237,8 @@ export function Canvas() {
         id = hitAll(layout, baseRects, p.x, p.y)[0] ?? null;
       }
       store.select(id);
-      if (!id || !baseRects[id]) return;
+      // a GameTab's place is the game frame's tab row: it's selected, not dragged
+      if (!id || !baseRects[id] || layout.widgets[id]?.type === "GameTab") return;
       drag.current = {
         kind: "move",
         id,
@@ -315,7 +318,15 @@ export function Canvas() {
   };
 
   const onDragOver = (e: React.DragEvent) => {
-    if (!layout || !Array.from(e.dataTransfer.types).includes(WIDGET_MIME)) return;
+    if (!layout) return;
+    const types = Array.from(e.dataTransfer.types);
+    if (types.includes(GAME_FRAME_MIME)) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      setDropTarget(null);
+      return;
+    }
+    if (!types.includes(WIDGET_MIME)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "copy";
     const p = toWorld(e.clientX, e.clientY);
@@ -325,6 +336,17 @@ export function Canvas() {
   const onDrop = (e: React.DragEvent) => {
     setDropTarget(null);
     if (!layout) return;
+    const frame = e.dataTransfer.getData(GAME_FRAME_MIME);
+    if (frame) {
+      e.preventDefault();
+      const p = toWorld(e.clientX, e.clientY);
+      const { ops, id } = gameFrameDropOps(layout, frame, p.x, p.y);
+      if (ops.length) {
+        store.commit(ops, id);
+        if (ops[0].op === "update") setTimeout(fit, 0);
+      }
+      return;
+    }
     const type = e.dataTransfer.getData(WIDGET_MIME) as WidgetType;
     if (!type || !CATALOG[type]) return;
     e.preventDefault();

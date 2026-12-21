@@ -115,9 +115,8 @@ end
 
 -- Tab buttons along the top of `tabs`: tab i shows tabs.pages[i] and hides
 -- the other pages. tabs:Select(i) switches and calls the handler
--- onSelected(tabs, i, page).
-local TAB_ROW = 24
-local function MakeTabs(tabs, titles, h, onSelected)
+-- onSelected(tabs, i, page). rowH: the height of the row of tabs.
+local function MakeTabs(tabs, titles, rowH, h, onSelected)
   tabs.buttons, tabs.pages = {}, {}
   local x = 4
   for i, title in ipairs(titles) do
@@ -131,7 +130,7 @@ local function MakeTabs(tabs, titles, h, onSelected)
       b:SetSize(90, 22)
       b:SetText(title)
     end
-    b:SetPoint("BOTTOMLEFT", tabs, "TOPLEFT", x, -TAB_ROW)
+    b:SetPoint("BOTTOMLEFT", tabs, "TOPLEFT", x, -rowH)
     x = x + math.max(40, b:GetWidth() or 0) + 2
     b:SetScript("OnClick", function() tabs:Select(i) end)
     tabs.buttons[i] = b
@@ -155,9 +154,59 @@ local function MakeTabs(tabs, titles, h, onSelected)
   end
 end
 
+-- Copper as the game shows money: "12g 34s 56c" with the coin colours, or
+-- with the coin icons; short leaves the small coins out (copper when there
+-- is gold, silver from 100 gold on).
+local COIN_LETTERS = { "|cffffd100g|r", "|cffc7c7cfs|r", "|cffeda55fc|r" }
+local COIN_ICONS = { "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t", "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t", "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" }
+local function FormatMoney(copper, icons, short)
+  copper = tonumber(copper)
+  if not copper then return "-" end
+  local sign = copper < 0 and "-" or ""
+  copper = math.floor(math.abs(copper) + 0.5)
+  local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+  local coin = icons and COIN_ICONS or COIN_LETTERS
+  local parts = {}
+  if g > 0 then parts[#parts + 1] = g .. coin[1] end
+  if s > 0 and not (short and g >= 100) then parts[#parts + 1] = s .. coin[2] end
+  if (c > 0 and not (short and g > 0)) or #parts == 0 then parts[#parts + 1] = c .. coin[3] end
+  return sign .. table.concat(parts, " ")
+end
+
+-- Shows an item on an icon texture and a name in its quality's colour.
+-- item: { icon =, name =, quality = }, an item id (when the game knows it),
+-- or a plain name.
+local QUALITY = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 }, { 0.64, 0.21, 0.93 }, { 1, 0.5, 0 }, { 0.9, 0.8, 0.5 }, { 0, 0.8, 1 } }
+local function QualityColor(q)
+  q = tonumber(q)
+  if q and C_Item and C_Item.GetItemQualityColor then
+    local r, g, b = C_Item.GetItemQualityColor(q)
+    if r then return r, g, b end
+  end
+  local c = QUALITY[q or 1] or QUALITY[1]
+  return c[1], c[2], c[3]
+end
+local function ShowItem(icon, name, item)
+  local tex, text, q
+  if type(item) == "table" then
+    tex, text, q = item.icon, item.name, item.quality
+  elseif type(item) == "number" and GetItemInfo then
+    local n, _, quality, _, _, _, _, _, _, t = GetItemInfo(item)
+    tex, text, q = t, n, quality
+  elseif item ~= nil then
+    text = tostring(item)
+  end
+  icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
+  icon:SetShown(item ~= nil)
+  name:SetText(text or "")
+  name:SetTextColor(QualityColor(q or 1))
+end
+
 -- A list drawn on a fixed set of rows (as many as fit its height), moved
 -- by the mouse wheel and a scroll bar. list:SetData(items) shows a list;
--- each row's row.text shows its item (or item.text), and the handler
+-- each row's row.text shows its item (or item.text) or, with item rows,
+-- row.icon, row.name (in the item quality's colour) and row.value (a number:
+-- copper) from { icon =, name =, quality =, value = }. The handler
 -- onUpdate(list, row, item, index) can fill it further; onClick(list, row,
 -- item, index, button) when a row is clicked.
 local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
@@ -191,6 +240,7 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
   list:EnableMouseWheel(true)
   list:SetScript("OnMouseWheel", Wheel)
 
+  local iconSize = math.max(0, math.min(rowHeight - 2, 16))
   local function MakeRow(i)
     local row = CreateFrame("Button", nil, list)
     row:SetHeight(rowHeight)
@@ -209,11 +259,26 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
     local light = row:CreateTexture(nil, "HIGHLIGHT")
     light:SetAllPoints(row)
     light:SetColorTexture(1, 1, 1, 0.08)
-    row.text = row:CreateFontString(nil, "OVERLAY", font)
-    row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
-    row.text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
-    row.text:SetJustifyH("LEFT")
-    row.text:SetWordWrap(false)
+    if opts.items then
+      row.icon = row:CreateTexture(nil, "ARTWORK")
+      row.icon:SetSize(iconSize, iconSize)
+      row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
+      row.value = row:CreateFontString(nil, "OVERLAY", font)
+      row.value:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+      row.value:SetJustifyH("RIGHT")
+      row.name = row:CreateFontString(nil, "OVERLAY", font)
+      row.name:SetPoint("LEFT", row.icon, "RIGHT", 4, 0)
+      row.name:SetPoint("RIGHT", row.value, "LEFT", -4, 0)
+      row.name:SetJustifyH("LEFT")
+      row.name:SetWordWrap(false)
+      row.text = row.name
+    else
+      row.text = row:CreateFontString(nil, "OVERLAY", font)
+      row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
+      row.text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+      row.text:SetJustifyH("LEFT")
+      row.text:SetWordWrap(false)
+    end
     row:EnableMouseWheel(true)
     row:SetScript("OnMouseWheel", Wheel)
     row:SetScript("OnClick", function(self, button)
@@ -260,7 +325,13 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
       local item = i <= self.visible and self.data[index] or nil
       if item ~= nil then
         row.index = index
-        row.text:SetText(type(item) == "table" and tostring(item.text or "") or tostring(item))
+        if opts.items then
+          ShowItem(row.icon, row.name, item)
+          local v = type(item) == "table" and item.value or nil
+          row.value:SetText(type(v) == "number" and FormatMoney(v, false, true) or tostring(v or ""))
+        else
+          row.text:SetText(type(item) == "table" and tostring(item.text or "") or tostring(item))
+        end
         row.mark:SetShown(opts.selectable and self.selected == index)
         Call(h, onUpdate, self, row, item, index)
         row:Show()
@@ -385,7 +456,7 @@ function ns.Layouts.Settings.Create(parent, h)
   f.tabs = CreateFrame("Frame", nil, f.window)
   f.tabs:SetPoint("TOPLEFT", f.window, "TOPLEFT", 12, -32)
   f.tabs:SetPoint("BOTTOMRIGHT", f.window, "BOTTOMRIGHT", -12, 44)
-  MakeTabs(f.tabs, { "General", "Items", "About" }, h, "OnTabSelected")
+  MakeTabs(f.tabs, { "General", "Items", "About" }, 24, h, "OnTabSelected")
 
   -- pageGeneral (Frame)
   f.pageGeneral = CreateFrame("Frame", nil, f.tabs)

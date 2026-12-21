@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Layout, Rect } from "../src/types.js";
-import { computeRects } from "../src/rects.js";
+import { computeRects, shownText } from "../src/rects.js";
 import { generateLua } from "../src/lua.js";
 import { prop } from "../src/catalog.js";
 import { screenOf } from "../src/model.js";
@@ -30,16 +30,18 @@ export interface LuaRun {
 /**
  * Builds the layout in the mock, then runs `steps` (Lua, with f the frames,
  * M the mock, calls the handlers' calls log) and prints every widget's rectangle.
+ * `before`: Lua run after the mock is installed, before the layout loads
+ * (M.InstallGame(), M.InstallLibAHTab(), ...).
  */
-export function runLua(layout: Layout, steps = "", handlers?: string): LuaRun {
+export function runLua(layout: Layout, steps = "", handlers?: string, before = ""): LuaRun {
   const gen = generateLua(layout);
   const rects = computeRects(layout);
   const screen = screenOf(layout);
   const sizes: string[] = [];
   for (const w of Object.values(layout.widgets)) {
-    if (w.type !== "Text") continue;
+    if (w.type !== "Text" && w.type !== "Money") continue;
     const r = rects[w.id];
-    sizes.push(`M.textSizes[${JSON.stringify(prop(w, "font") + "|" + String(prop(w, "text") ?? ""))}] = { ${r.w}, ${r.h} }`);
+    sizes.push(`M.textSizes[${JSON.stringify(prop(w, "font") + "|" + shownText(w))}] = { ${r.w}, ${r.h} }`);
   }
   const ids = Object.keys(layout.widgets);
   const script = `
@@ -47,6 +49,7 @@ package.path = ${JSON.stringify(join(here, "lua") + "/?.lua")} .. ";" .. package
 local M = require("uimock")
 M.SCREEN_W, M.SCREEN_H = ${screen.w}, ${screen.h}
 M.Install()
+${before}
 ${sizes.join("\n")}
 local ns = {}
 local function load(text, name)
@@ -59,7 +62,7 @@ load(${long(gen.layoutFile.text)}, "${gen.layoutFile.path}")
 calls = {}
 local H = ns["${layout.handlers || layout.name + "Handlers"}"] or {}
 -- every handler logs its call
-for _, name in ipairs({ ${[...new Set(Object.values(layout.widgets).flatMap((w) => Object.values(w.scripts).map((b) => b!.handler)))].map((h) => JSON.stringify(h)).join(", ")} }) do
+for _, name in ipairs({ ${[...new Set(Object.values(layout.widgets).flatMap((w) => [...Object.values(w.scripts).map((b) => b!.handler), ...(w.type === "Custom" && w.props.builder ? [String(w.props.builder)] : [])]))].map((h) => JSON.stringify(h)).join(", ")} }) do
   H[name] = function(self, ...) calls[#calls + 1] = name; print("CALL " .. name .. " " .. table.concat({ tostring((select(1, ...))), tostring((select(2, ...))), tostring((select(3, ...))) }, " ")) end
 end
 local f = ns.Layouts["${layout.name}"].Create(nil, H)

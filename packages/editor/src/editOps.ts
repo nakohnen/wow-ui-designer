@@ -1,7 +1,7 @@
 // Builds the operations the editor sends for what the user does: moving,
 // resizing, re-anchoring, adding, duplicating, and dragging in the tree.
 // Pure functions over the layout and its computed rectangles.
-import type { Anchor, Layout, Op, Point, Rect, ScriptName, Widget, WidgetType } from "@wow-ui-designer/core";
+import { drawnWidgets, gameFrameSpec, CATALOG, type Anchor, type Layout, type Op, type Point, type Rect, type ScriptName, type Widget, type WidgetType } from "@wow-ui-designer/core";
 import { offsetsFor, placement, tidy } from "./geometry";
 
 /** The widget and all widgets under it, the widget first. */
@@ -89,6 +89,10 @@ export function addOps(
   y: number,
   size: { w: number; h: number },
 ): Op[] {
+  // a GameTab sits in its game frame's tab row and a grip at its parent's bottom right: no anchors
+  if (type === "GameTab" || type === "ResizeGrip") {
+    return [{ op: "add", widget: { id, type, parent, anchors: [], props: {}, scripts: {} } }];
+  }
   const p = rects[parent];
   const rect: Rect = { x: tidy(x - size.w / 2), y: tidy(y - size.h / 2), w: size.w, h: size.h };
   const a: Anchor = { point: "TOPLEFT", relativeTo: "$parent", relativePoint: "TOPLEFT" };
@@ -244,9 +248,16 @@ export function stableStringify(v: unknown): string {
   return JSON.stringify(v);
 }
 
-/** Widgets in drawing order: parents before children, later siblings on top. */
+/**
+ * Widgets in drawing order: parents before children, later siblings on top
+ * (only what the canvas draws: not the pages of tabs that aren't chosen).
+ */
 export function drawOrder(layout: Layout): string[] {
-  return subtree(layout, layout.root);
+  try {
+    return drawnWidgets(layout);
+  } catch {
+    return subtree(layout, layout.root);
+  }
 }
 
 /** Every drawn widget containing screen point (x, y), the topmost first. */
@@ -257,4 +268,39 @@ export function hitAll(layout: Layout, rects: Record<string, Rect>, x: number, y
       return r && !layout.widgets[id].editorHidden && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
     })
     .reverse();
+}
+
+/** An id for a game frame's stand-in: "AuctionHouseFrame" gives "auctionHouse" (or auctionHouse2, ...). */
+export function gameFrameId(layout: Layout, frame: string): string {
+  const stem = (frame.charAt(0).toLowerCase() + frame.slice(1)).replace(/Frame$/, "") || "gameFrame";
+  const base = LUA_IDENT.test(stem) ? stem : "gameFrame";
+  if (!layout.widgets[base]) return base;
+  return uniqueId(new Set(Object.keys(layout.widgets)), base);
+}
+
+/**
+ * Dropping a game frame from the palette at screen point (x, y). On a fresh
+ * layout (a root Window with nothing in it) the layout becomes one on that
+ * game frame: the root turns into its stand-in, where and as big as the
+ * game has it. Otherwise the stand-in is added under the root, at the drop
+ * point, anchored to the screen, as something to anchor to.
+ */
+export function gameFrameDropOps(layout: Layout, frame: string, x: number, y: number): { ops: Op[]; id: string } {
+  const spec = gameFrameSpec(frame);
+  const size = spec ? { ...spec.size } : { ...CATALOG.GameFrame.defaultSize };
+  const root = layout.widgets[layout.root];
+  const id = gameFrameId(layout, frame);
+  // a layout on a game frame can't hold another (their additions are built at different times)
+  if (root.type === "GameFrame") return { ops: [], id };
+  if (root.type === "Window" && root.children.length === 0) {
+    const anchors: Anchor[] = spec ? [{ ...spec.position }] : [];
+    const ops: Op[] = [{ op: "update", id: root.id, set: { type: "GameFrame", props: { frame }, size, anchors, scripts: {} } }];
+    if (id !== root.id) ops.push({ op: "rename", id: root.id, to: id });
+    return { ops, id };
+  }
+  const anchor: Anchor = { point: "TOPLEFT", relativeTo: "UIParent", relativePoint: "TOPLEFT", x: tidy(x - size.w / 2), y: tidy(-(y - size.h / 2)) };
+  return {
+    ops: [{ op: "add", widget: { id, type: "GameFrame", parent: root.id, anchors: [anchor], size, props: { frame }, scripts: {} } }],
+    id,
+  };
 }

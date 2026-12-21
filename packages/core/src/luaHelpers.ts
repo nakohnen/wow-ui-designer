@@ -3,7 +3,8 @@
 
 export const HELPER_ORDER = [
   "Call", "AddPanel", "AddTooltip", "MakeMovable", "MakeDraggable", "MakeResizable", "CloseOnEscape",
-  "MakeTextArea", "MakeSlider", "MakeStatusBar", "MakeTabs", "MakeScrollList", "MakeDropdown",
+  "MakeTextArea", "MakeSlider", "MakeStatusBar", "MakeTabs", "FormatMoney", "ShowItem", "MakeScrollList", "MakeTable", "MakeDropdown",
+  "WhenFrameExists", "GameObject", "MakeRegion", "MakeGrip", "AddGameTab",
 ] as const;
 export type HelperName = (typeof HELPER_ORDER)[number];
 
@@ -11,8 +12,12 @@ export type HelperName = (typeof HELPER_ORDER)[number];
 export const HELPER_NEEDS: Partial<Record<HelperName, HelperName[]>> = {
   MakeTextArea: ["AddPanel"],
   MakeTabs: ["Call"],
-  MakeScrollList: ["Call", "AddPanel"],
+  MakeScrollList: ["Call", "AddPanel", "ShowItem", "FormatMoney"],
+  MakeTable: ["Call", "AddPanel", "ShowItem", "FormatMoney"],
   MakeDropdown: ["Call", "AddPanel"],
+  MakeRegion: ["GameObject"],
+  MakeGrip: ["Call"],
+  AddGameTab: ["Call", "GameObject"],
 };
 
 export const HELPERS: Record<HelperName, string> = {
@@ -168,9 +173,8 @@ end`,
 
   MakeTabs: `-- Tab buttons along the top of \`tabs\`: tab i shows tabs.pages[i] and hides
 -- the other pages. tabs:Select(i) switches and calls the handler
--- onSelected(tabs, i, page).
-local TAB_ROW = 24
-local function MakeTabs(tabs, titles, h, onSelected)
+-- onSelected(tabs, i, page). rowH: the height of the row of tabs.
+local function MakeTabs(tabs, titles, rowH, h, onSelected)
   tabs.buttons, tabs.pages = {}, {}
   local x = 4
   for i, title in ipairs(titles) do
@@ -184,7 +188,7 @@ local function MakeTabs(tabs, titles, h, onSelected)
       b:SetSize(90, 22)
       b:SetText(title)
     end
-    b:SetPoint("BOTTOMLEFT", tabs, "TOPLEFT", x, -TAB_ROW)
+    b:SetPoint("BOTTOMLEFT", tabs, "TOPLEFT", x, -rowH)
     x = x + math.max(40, b:GetWidth() or 0) + 2
     b:SetScript("OnClick", function() tabs:Select(i) end)
     tabs.buttons[i] = b
@@ -208,9 +212,59 @@ local function MakeTabs(tabs, titles, h, onSelected)
   end
 end`,
 
+  FormatMoney: `-- Copper as the game shows money: "12g 34s 56c" with the coin colours, or
+-- with the coin icons; short leaves the small coins out (copper when there
+-- is gold, silver from 100 gold on).
+local COIN_LETTERS = { "|cffffd100g|r", "|cffc7c7cfs|r", "|cffeda55fc|r" }
+local COIN_ICONS = { "|TInterface\\\\MoneyFrame\\\\UI-GoldIcon:0:0:2:0|t", "|TInterface\\\\MoneyFrame\\\\UI-SilverIcon:0:0:2:0|t", "|TInterface\\\\MoneyFrame\\\\UI-CopperIcon:0:0:2:0|t" }
+local function FormatMoney(copper, icons, short)
+  copper = tonumber(copper)
+  if not copper then return "-" end
+  local sign = copper < 0 and "-" or ""
+  copper = math.floor(math.abs(copper) + 0.5)
+  local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+  local coin = icons and COIN_ICONS or COIN_LETTERS
+  local parts = {}
+  if g > 0 then parts[#parts + 1] = g .. coin[1] end
+  if s > 0 and not (short and g >= 100) then parts[#parts + 1] = s .. coin[2] end
+  if (c > 0 and not (short and g > 0)) or #parts == 0 then parts[#parts + 1] = c .. coin[3] end
+  return sign .. table.concat(parts, " ")
+end`,
+
+  ShowItem: `-- Shows an item on an icon texture and a name in its quality's colour.
+-- item: { icon =, name =, quality = }, an item id (when the game knows it),
+-- or a plain name.
+local QUALITY = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 }, { 0.64, 0.21, 0.93 }, { 1, 0.5, 0 }, { 0.9, 0.8, 0.5 }, { 0, 0.8, 1 } }
+local function QualityColor(q)
+  q = tonumber(q)
+  if q and C_Item and C_Item.GetItemQualityColor then
+    local r, g, b = C_Item.GetItemQualityColor(q)
+    if r then return r, g, b end
+  end
+  local c = QUALITY[q or 1] or QUALITY[1]
+  return c[1], c[2], c[3]
+end
+local function ShowItem(icon, name, item)
+  local tex, text, q
+  if type(item) == "table" then
+    tex, text, q = item.icon, item.name, item.quality
+  elseif type(item) == "number" and GetItemInfo then
+    local n, _, quality, _, _, _, _, _, _, t = GetItemInfo(item)
+    tex, text, q = t, n, quality
+  elseif item ~= nil then
+    text = tostring(item)
+  end
+  icon:SetTexture(tex or "Interface\\\\Icons\\\\INV_Misc_QuestionMark")
+  icon:SetShown(item ~= nil)
+  name:SetText(text or "")
+  name:SetTextColor(QualityColor(q or 1))
+end`,
+
   MakeScrollList: `-- A list drawn on a fixed set of rows (as many as fit its height), moved
 -- by the mouse wheel and a scroll bar. list:SetData(items) shows a list;
--- each row's row.text shows its item (or item.text), and the handler
+-- each row's row.text shows its item (or item.text) or, with item rows,
+-- row.icon, row.name (in the item quality's colour) and row.value (a number:
+-- copper) from { icon =, name =, quality =, value = }. The handler
 -- onUpdate(list, row, item, index) can fill it further; onClick(list, row,
 -- item, index, button) when a row is clicked.
 local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
@@ -244,6 +298,7 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
   list:EnableMouseWheel(true)
   list:SetScript("OnMouseWheel", Wheel)
 
+  local iconSize = math.max(0, math.min(rowHeight - 2, 16))
   local function MakeRow(i)
     local row = CreateFrame("Button", nil, list)
     row:SetHeight(rowHeight)
@@ -262,11 +317,26 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
     local light = row:CreateTexture(nil, "HIGHLIGHT")
     light:SetAllPoints(row)
     light:SetColorTexture(1, 1, 1, 0.08)
-    row.text = row:CreateFontString(nil, "OVERLAY", font)
-    row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
-    row.text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
-    row.text:SetJustifyH("LEFT")
-    row.text:SetWordWrap(false)
+    if opts.items then
+      row.icon = row:CreateTexture(nil, "ARTWORK")
+      row.icon:SetSize(iconSize, iconSize)
+      row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
+      row.value = row:CreateFontString(nil, "OVERLAY", font)
+      row.value:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+      row.value:SetJustifyH("RIGHT")
+      row.name = row:CreateFontString(nil, "OVERLAY", font)
+      row.name:SetPoint("LEFT", row.icon, "RIGHT", 4, 0)
+      row.name:SetPoint("RIGHT", row.value, "LEFT", -4, 0)
+      row.name:SetJustifyH("LEFT")
+      row.name:SetWordWrap(false)
+      row.text = row.name
+    else
+      row.text = row:CreateFontString(nil, "OVERLAY", font)
+      row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
+      row.text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+      row.text:SetJustifyH("LEFT")
+      row.text:SetWordWrap(false)
+    end
     row:EnableMouseWheel(true)
     row:SetScript("OnMouseWheel", Wheel)
     row:SetScript("OnClick", function(self, button)
@@ -313,7 +383,13 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
       local item = i <= self.visible and self.data[index] or nil
       if item ~= nil then
         row.index = index
-        row.text:SetText(type(item) == "table" and tostring(item.text or "") or tostring(item))
+        if opts.items then
+          ShowItem(row.icon, row.name, item)
+          local v = type(item) == "table" and item.value or nil
+          row.value:SetText(type(v) == "number" and FormatMoney(v, false, true) or tostring(v or ""))
+        else
+          row.text:SetText(type(item) == "table" and tostring(item.text or "") or tostring(item))
+        end
         row.mark:SetShown(opts.selectable and self.selected == index)
         Call(h, onUpdate, self, row, item, index)
         row:Show()
@@ -331,6 +407,319 @@ local function MakeScrollList(list, rowHeight, font, opts, h, onUpdate, onClick)
 
   list:SetScript("OnSizeChanged", function(self) self:Layout() end)
   list:Layout()
+end`,
+
+  MakeTable: `-- A list with column headings, on a fixed set of rows (as many as fit under
+-- the headings) and a scroll bar beside them. columns: { { key =, title =,
+-- width = (0: share the rest), justify =, kind = "text" | "icon" | "money" |
+-- "item", sortable = }, ... }. t:SetData(items) shows a list: each item's
+-- cells by column key (item.cells[key], else item[key]). A heading click
+-- sorts by its column (again: the other way): the table sorts itself when
+-- opts.sortsItself, and calls on.sort(t, key, descending) either way.
+-- on.update(t, row, item, index) fills a row further (row.cells[key]: a
+-- FontString; an icon column's is a texture; an item's has .icon and .name),
+-- on.click(t, row, item, index, button), on.enter(t, row, item, index) for
+-- a tooltip (leaving the row hides GameTooltip).
+local ARROW_UP = "|TInterface\\\\Buttons\\\\Arrow-Up-Up:12:12:0:-2|t"
+local ARROW_DOWN = "|TInterface\\\\Buttons\\\\Arrow-Down-Up:12:12:0:2|t"
+local function MakeTable(t, columns, opts, h, on)
+  local rh, hh, PAD, BAR, GAP = opts.rowHeight, opts.headerHeight, 4, 10, 2
+  local iconSize = math.max(0, math.min(rh - 2, 16))
+  t.columns, t.data, t.view, t.offset, t.rows, t.visible, t.heads = columns, {}, {}, 0, {}, 0, {}
+  for _, col in ipairs(columns) do col.x, col.w = 0, 0 end
+  if opts.backdrop then AddPanel(t, 0, 0, 0, 0.45, 0.23, 0.23, 0.23, 1) end
+
+  -- the scroll bar beside the rows: a plain slider, 0 (top) to the last offset
+  local bar = CreateFrame("Slider", nil, t)
+  bar:SetOrientation("VERTICAL")
+  bar:EnableMouse(true)
+  bar:SetWidth(BAR)
+  bar:SetPoint("TOPRIGHT", t, "TOPRIGHT", 0, -hh)
+  bar:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 0, 0)
+  local track = bar:CreateTexture(nil, "BACKGROUND")
+  track:SetAllPoints(bar)
+  track:SetColorTexture(0, 0, 0, 0.35)
+  local thumb = bar:CreateTexture(nil, "OVERLAY")
+  thumb:SetColorTexture(0.6, 0.49, 0.24, 0.9)
+  thumb:SetSize(BAR - 2, 24)
+  bar:SetThumbTexture(thumb)
+  bar:SetMinMaxValues(0, 0)
+  bar:SetValueStep(1)
+  bar:SetValue(0)
+  bar:SetScript("OnValueChanged", function(_, value)
+    if not t.settingBar then t:SetOffset(math.floor(value + 0.5)) end
+  end)
+  bar:Hide()
+  t.scrollBar = bar
+
+  local function Wheel(_, delta) t:SetOffset(t.offset - delta * 3) end
+  t:EnableMouseWheel(true)
+  t:SetScript("OnMouseWheel", Wheel)
+
+  -- the headings: buttons over the columns, and a line under them
+  if hh > 0 then
+    for i, col in ipairs(columns) do
+      local b = CreateFrame("Button", nil, t)
+      b:SetHeight(hh)
+      b.text = b:CreateFontString(nil, "OVERLAY", opts.headerFont)
+      b.text:SetPoint("LEFT", b, "LEFT", PAD, 0)
+      b.text:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
+      b.text:SetJustifyH(col.justify)
+      b.text:SetWordWrap(false)
+      b.text:SetText(col.title)
+      if opts.sortable and col.sortable then
+        local light = b:CreateTexture(nil, "HIGHLIGHT")
+        light:SetAllPoints(b)
+        light:SetColorTexture(1, 1, 1, 0.06)
+        b:SetScript("OnClick", function()
+          t:SetSort(col.key, t.sortKey == col.key and not t.sortDown, true)
+        end)
+      end
+      t.heads[i] = b
+    end
+    local line = t:CreateTexture(nil, "ARTWORK")
+    line:SetColorTexture(0.6, 0.49, 0.24, 0.45)
+    line:SetHeight(1)
+    line:SetPoint("TOPLEFT", t, "TOPLEFT", 0, -hh + 1)
+    line:SetPoint("TOPRIGHT", t, "TOPRIGHT", -(BAR + GAP), -hh + 1)
+  end
+
+  t.empty = t:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  t.empty:SetPoint("TOPLEFT", t, "TOPLEFT", 6, -hh - 6)
+  t.empty:SetPoint("RIGHT", t, "RIGHT", -(BAR + GAP + 6), 0)
+  t.empty:SetJustifyH("LEFT")
+  t.empty:SetText(opts.emptyText or "")
+
+  -- Puts a row's cells where the columns are.
+  local function PlaceCells(row)
+    for _, col in ipairs(columns) do
+      local cell = row.cells[col.key]
+      if col.kind == "icon" then
+        local x = col.justify == "CENTER" and col.x + (col.w - iconSize) / 2 or col.justify == "RIGHT" and col.x + col.w - PAD - iconSize or col.x + PAD
+        cell:ClearAllPoints()
+        cell:SetPoint("LEFT", row, "LEFT", x, 0)
+      elseif col.kind == "item" then
+        cell.icon:ClearAllPoints()
+        cell.icon:SetPoint("LEFT", row, "LEFT", col.x + PAD, 0)
+        cell.name:ClearAllPoints()
+        cell.name:SetPoint("LEFT", row, "LEFT", col.x + PAD + iconSize + 4, 0)
+        cell.name:SetWidth(math.max(1, col.w - PAD * 2 - iconSize - 4))
+      else
+        cell:ClearAllPoints()
+        cell:SetPoint("LEFT", row, "LEFT", col.x + PAD, 0)
+        cell:SetWidth(math.max(1, col.w - PAD * 2))
+      end
+    end
+  end
+
+  local function MakeRow(i)
+    local row = CreateFrame("Button", nil, t)
+    row:SetHeight(rh)
+    row:SetPoint("TOPLEFT", t, "TOPLEFT", 0, -hh - (i - 1) * rh)
+    row:SetPoint("TOPRIGHT", t, "TOPRIGHT", -(BAR + GAP), -hh - (i - 1) * rh)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    if opts.stripes and i % 2 == 0 then
+      local stripe = row:CreateTexture(nil, "BACKGROUND")
+      stripe:SetAllPoints(row)
+      stripe:SetColorTexture(1, 1, 1, 0.04)
+    end
+    row.mark = row:CreateTexture(nil, "BORDER")
+    row.mark:SetAllPoints(row)
+    row.mark:SetColorTexture(1, 0.82, 0, 0.16)
+    row.mark:Hide()
+    local light = row:CreateTexture(nil, "HIGHLIGHT")
+    light:SetAllPoints(row)
+    light:SetColorTexture(1, 1, 1, 0.08)
+    row.cells = {}
+    for _, col in ipairs(columns) do
+      if col.kind == "icon" then
+        local tex = row:CreateTexture(nil, "ARTWORK")
+        tex:SetSize(iconSize, iconSize)
+        row.cells[col.key] = tex
+      elseif col.kind == "item" then
+        local cell = {}
+        cell.icon = row:CreateTexture(nil, "ARTWORK")
+        cell.icon:SetSize(iconSize, iconSize)
+        cell.name = row:CreateFontString(nil, "OVERLAY", opts.font)
+        cell.name:SetJustifyH(col.justify)
+        cell.name:SetWordWrap(false)
+        row.cells[col.key] = cell
+      else
+        local fs = row:CreateFontString(nil, "OVERLAY", opts.font)
+        fs:SetJustifyH(col.justify)
+        fs:SetWordWrap(false)
+        row.cells[col.key] = fs
+      end
+    end
+    PlaceCells(row)
+    row:EnableMouseWheel(true)
+    row:SetScript("OnMouseWheel", Wheel)
+    row:SetScript("OnClick", function(self, button)
+      if not self.index then return end
+      if opts.selectable then
+        t.selected = self.item
+        t:Refresh()
+      end
+      Call(h, on.click, t, self, self.item, self.index, button)
+    end)
+    if on.enter then
+      row:SetScript("OnEnter", function(self)
+        if self.index then Call(h, on.enter, t, self, self.item, self.index) end
+      end)
+      row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    row:Hide()
+    return row
+  end
+
+  -- Where the columns go: fixed ones their width, the others share the rest.
+  function t:PlaceColumns()
+    local inner = math.max(0, (self:GetWidth() or 0) - BAR - GAP)
+    local fixed, flex = 0, 0
+    for _, col in ipairs(columns) do
+      if col.width > 0 then fixed = fixed + col.width else flex = flex + 1 end
+    end
+    local flexW = flex > 0 and math.max(0, (inner - fixed) / flex) or 0
+    local x = 0
+    for i, col in ipairs(columns) do
+      col.x, col.w = x, col.width > 0 and col.width or flexW
+      x = x + col.w
+      local b = self.heads[i]
+      if b then
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", self, "TOPLEFT", col.x, 0)
+        b:SetWidth(math.max(1, col.w))
+      end
+    end
+    for _, row in ipairs(self.rows) do PlaceCells(row) end
+  end
+
+  -- As many rows as fit (more are made when it grows), then redrawn.
+  function t:Layout()
+    if self.laying then return end
+    self.laying = true
+    self:PlaceColumns()
+    self.visible = math.max(0, math.floor(((self:GetHeight() or 0) - hh) / rh + 0.000001))
+    for i = #self.rows + 1, self.visible do self.rows[i] = MakeRow(i) end
+    self:Refresh()
+    self.laying = false
+  end
+
+  local function Cell(item, key)
+    if type(item) ~= "table" then return item end
+    local v = item.cells and item.cells[key]
+    if v == nil then v = item[key] end
+    return v
+  end
+
+  -- What a cell sorts by: numbers as numbers, items by name, the rest as text.
+  local function SortValue(item, col)
+    local v = Cell(item, col.key)
+    if col.kind == "item" and type(v) == "table" then v = v.name end
+    return v
+  end
+
+  -- The items in the order shown.
+  function t:Sort()
+    local view = {}
+    for i, item in ipairs(self.data) do view[i] = item end
+    local col
+    for _, c in ipairs(columns) do if c.key == self.sortKey then col = c end end
+    if col and opts.sortsItself then
+      local at = {}
+      for i, item in ipairs(view) do at[item] = i end
+      local down = self.sortDown
+      table.sort(view, function(a, b)
+        local x, y = SortValue(a, col), SortValue(b, col)
+        if x == y or x == nil or y == nil then
+          if x == nil and y ~= nil then return false end
+          if y == nil and x ~= nil then return true end
+          return at[a] < at[b]
+        end
+        if type(x) ~= "number" or type(y) ~= "number" then x, y = tostring(x), tostring(y) end
+        if down then return x > y end
+        return x < y
+      end)
+    end
+    self.view = view
+  end
+
+  -- Shows a new list of items (kept, not copied; sorted when it sorts itself).
+  function t:SetData(items)
+    self.data = items or {}
+    self:Sort()
+    self:Refresh()
+  end
+
+  function t:GetData() return self.data end
+  function t:GetSort() return self.sortKey, self.sortDown end
+  function t:GetSelected() return self.selected end
+
+  -- Sorts by a column (nil: as given); the heading shows an arrow.
+  function t:SetSort(key, descending, clicked)
+    self.sortKey, self.sortDown = key, descending and true or false
+    for i, col in ipairs(columns) do
+      local b = self.heads[i]
+      if b then
+        local arrow = (col.key == key and col.title ~= "") and (" " .. (self.sortDown and ARROW_DOWN or ARROW_UP)) or ""
+        b.text:SetText(col.title .. arrow)
+      end
+    end
+    self:Sort()
+    self:Refresh()
+    if clicked then Call(h, on.sort, self, key, self.sortDown) end
+  end
+
+  -- Scrolls so that item n + 1 is the top row.
+  function t:SetOffset(n)
+    n = math.max(0, math.min(math.floor(n), #self.view - self.visible))
+    if n ~= self.offset then
+      self.offset = n
+      self:Refresh()
+    end
+  end
+
+  -- Fills the rows from the items at the offset; the rest hide.
+  function t:Refresh()
+    local last = math.max(0, #self.view - self.visible)
+    if self.offset > last then self.offset = last end
+    for i, row in ipairs(self.rows) do
+      local index = self.offset + i
+      local item = i <= self.visible and self.view[index] or nil
+      if item ~= nil then
+        row.index, row.item = index, item
+        for _, col in ipairs(columns) do
+          local v, cell = Cell(item, col.key), row.cells[col.key]
+          if col.kind == "icon" then
+            cell:SetTexture(v)
+            cell:SetShown(v ~= nil)
+          elseif col.kind == "item" then
+            ShowItem(cell.icon, cell.name, v)
+          elseif col.kind == "money" then
+            cell:SetText(type(v) == "number" and FormatMoney(v) or tostring(v or ""))
+          else
+            cell:SetText(v ~= nil and tostring(v) or "")
+          end
+        end
+        row.mark:SetShown(opts.selectable and self.selected ~= nil and self.selected == item)
+        Call(h, on.update, self, row, item, index)
+        row:Show()
+      else
+        row.index, row.item = nil, nil
+        row:Hide()
+      end
+    end
+    self.empty:SetShown(#self.data == 0)
+    self.settingBar = true
+    bar:SetMinMaxValues(0, last)
+    bar:SetValue(self.offset)
+    self.settingBar = false
+    bar:SetShown(last > 0)
+  end
+
+  t:SetScript("OnSizeChanged", function(self) self:Layout() end)
+  t:Layout()
+  if opts.sortKey and opts.sortKey ~= "" then t:SetSort(opts.sortKey, opts.sortDown) end
 end`,
 
   MakeDropdown: `-- A button that opens a menu of choices. dd:SetItems({ { value = , text = }, ... }),
@@ -410,5 +799,235 @@ local function MakeDropdown(dd, h, onSelect)
   dd:RegisterForClicks("LeftButtonUp")
   dd:SetScript("OnClick", function() menu:SetShown(not menu:IsShown()) end)
   dd:HookScript("OnHide", function() menu:Hide() end)
+end`,
+
+  WhenFrameExists: `-- Runs build(frame) once, as soon as the game frame of this global name
+-- exists: at once when it's there, else when its Blizzard addon has loaded
+-- (EventUtil.ContinueOnAddOnLoaded when the client has it, else an
+-- ADDON_LOADED watcher). Nothing touches the frame before.
+local function WhenFrameExists(name, addon, build)
+  local done = false
+  local function Try()
+    local frame = _G[name]
+    if done or type(frame) ~= "table" then return done end
+    done = true
+    build(frame)
+    return true
+  end
+  if Try() then return end
+  if addon and EventUtil and EventUtil.ContinueOnAddOnLoaded then
+    EventUtil.ContinueOnAddOnLoaded(addon, Try)
+    return
+  end
+  -- (no addon named: any addon that loads may have made it)
+  local watcher = CreateFrame("Frame")
+  watcher:RegisterEvent("ADDON_LOADED")
+  watcher:SetScript("OnEvent", function(self, _, loaded)
+    if (addon == nil or loaded == addon) and Try() then self:UnregisterEvent("ADDON_LOADED") end
+  end)
+end`,
+
+  GameObject: `-- One of the game frame's own parts by its path under the frame
+-- ("CloseButton", "Tabs.#last" for the last of its tabs); nil when it isn't there.
+local function GameObject(frame, path)
+  local o = frame
+  for part in string.gmatch(path, "[^.]+") do
+    if type(o) ~= "table" then return nil end
+    if part == "#last" then o = o[#o] else o = o[part] end
+  end
+  if type(o) == "table" and o.GetObjectType then return o end
+  return nil
+end`,
+
+  MakeRegion: `-- An invisible frame over a named part of a game frame, for widgets to
+-- anchor to: on the game's own object for it when there is one (key), else
+-- placed by place(region) as the designer knows it.
+local function MakeRegion(frame, key, place)
+  local region = CreateFrame("Frame", nil, frame)
+  local real = key and GameObject(frame, key)
+  if real then
+    region:SetAllPoints(real)
+  else
+    place(region)
+  end
+  return region
+end`,
+
+  MakeGrip: `-- The resize triangle: dragging grip resizes frame between its smallest and
+-- largest sizes (0: the frame's own size when the grip is made for the
+-- smallest; up to the screen's edges for the largest, as it grows right and
+-- down from its top left). For a game frame (game) it isn't left "user
+-- placed", so the game keeps placing it as before. store(): a table to keep
+-- the size in under key (nil: not kept); a kept size comes back whenever the
+-- frame shows. h[handler](grip, width, height) runs after each drag.
+local function MakeGrip(grip, frame, minW, minH, maxW, maxH, game, store, key, h, handler)
+  local baseW, baseH = frame:GetWidth(), frame:GetHeight()
+  local function Locked()
+    return InCombatLockdown and InCombatLockdown() and frame.IsProtected and frame:IsProtected()
+  end
+  local function Bounds()
+    local loW = minW > 0 and minW or baseW
+    local loH = minH > 0 and minH or baseH
+    local hiW, hiH = UIParent:GetWidth(), UIParent:GetHeight()
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if left then hiW = hiW - left end
+    if top then hiH = top end
+    if maxW > 0 then hiW = math.min(hiW, maxW) end
+    if maxH > 0 then hiH = math.min(hiH, maxH) end
+    return loW, loH, math.max(loW, hiW), math.max(loH, hiH)
+  end
+  grip:EnableMouse(true)
+  grip:SetFrameLevel(frame:GetFrameLevel() + 10)
+  grip:SetNormalTexture("Interface\\\\ChatFrame\\\\UI-ChatIM-SizeGrabber-Up")
+  grip:SetHighlightTexture("Interface\\\\ChatFrame\\\\UI-ChatIM-SizeGrabber-Highlight")
+  grip:SetPushedTexture("Interface\\\\ChatFrame\\\\UI-ChatIM-SizeGrabber-Down")
+  local sizing = false
+  grip:SetScript("OnMouseDown", function(_, button)
+    if button ~= "LeftButton" or Locked() then return end
+    local loW, loH, hiW, hiH = Bounds()
+    frame:SetResizable(true)
+    if frame.SetResizeBounds then
+      frame:SetResizeBounds(loW, loH, hiW, hiH)
+    elseif frame.SetMinResize then
+      frame:SetMinResize(loW, loH)
+      frame:SetMaxResize(hiW, hiH)
+    end
+    sizing = true
+    frame:StartSizing("BOTTOMRIGHT")
+  end)
+  grip:SetScript("OnMouseUp", function()
+    if not sizing then return end
+    sizing = false
+    frame:StopMovingOrSizing()
+    if game and frame.SetUserPlaced then frame:SetUserPlaced(false) end
+    local w, ht = frame:GetWidth(), frame:GetHeight()
+    local t = store and store()
+    if t then t[key] = { math.floor(w + 0.5), math.floor(ht + 0.5) } end
+    Call(h, handler, grip, w, ht)
+  end)
+  if store then
+    local function Restore()
+      local t = store()
+      local size = t and t[key]
+      if type(size) ~= "table" or type(size[1]) ~= "number" or type(size[2]) ~= "number" or Locked() then return end
+      local loW, loH, hiW, hiH = Bounds()
+      frame:SetSize(math.min(hiW, math.max(loW, size[1])), math.min(hiH, math.max(loH, size[2])))
+    end
+    Restore()
+    frame:HookScript("OnShow", Restore)
+  end
+end`,
+
+  AddGameTab: `-- A tab after a game frame's own tabs; returns the tab button, its .panel
+-- an invisible frame over the whole game frame that holds the tab's page.
+-- Choosing the tab hides the frame's own content and shows the panel;
+-- choosing one of the game's tabs again hides the panel and gives the
+-- content back. kind: how the frame switches its tabs:
+--   "displayMode" (the auction house): through LibAHTab when it's there (the
+--   library Auctionator and AH Broadcast add their tabs with, so all share
+--   one row), else like it: SetDisplayMode({}) empties the frame, its own
+--   SetDisplayMode brings a game tab back;
+--   "panelTemplates": the tab joins the frame's tabs (PanelTemplates_SetNumTabs,
+--   named <Frame>Tab<i> and in .Tabs), so PanelTemplates_SetTab marks it;
+--   while it's chosen, the frame's own parts (parts: its children before any
+--   additions) are hidden, but for its tabs and its close button.
+local function AddGameTab(frame, kind, id, text, title, template, gap, parts, h, handler)
+  local panel = CreateFrame("Frame", nil, frame)
+  panel:SetAllPoints(frame)
+  panel:Hide()
+  title = (title ~= "" and title) or text
+  local lib = kind == "displayMode" and LibStub and LibStub("LibAHTab-1-0", true)
+  if lib and pcall(lib.CreateTab, lib, id, panel, text, title) then
+    local tab = lib:GetButton(id)
+    tab.panel = panel
+    panel:HookScript("OnShow", function() Call(h, handler, tab, tab:GetID(), panel) end)
+    return tab
+  end
+
+  frame.designerTabs = frame.designerTabs or {} -- tabs that generated layouts added, in order (all addons)
+  local added = frame.designerTabs
+  local index, name
+  if kind == "panelTemplates" then
+    index = (frame.numTabs or (frame.Tabs and #frame.Tabs) or 0) + 1
+    name = frame:GetName() and (frame:GetName() .. "Tab" .. index)
+    if name and _G[name] ~= nil then name = nil end
+  else
+    index = (frame.Tabs and #frame.Tabs or 0) + #added + 1
+  end
+  local tab = CreateFrame("Button", name, frame, template)
+  tab:SetID(index)
+  tab:SetText(text)
+  if PanelTemplates_TabResize then PanelTemplates_TabResize(tab, 20, nil, 70) end
+  local before = added[#added] or GameObject(frame, "Tabs.#last")
+  if kind == "panelTemplates" and frame:GetName() then before = _G[frame:GetName() .. "Tab" .. (index - 1)] or before end
+  if before then tab:SetPoint("TOPLEFT", before, "TOPRIGHT", gap, 0) else tab:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 20, 2) end
+  added[#added + 1] = tab
+  tab.panel = panel
+  if kind == "panelTemplates" then
+    if frame.Tabs then table.insert(frame.Tabs, tab) end
+    PanelTemplates_SetNumTabs(frame, index)
+  end
+
+  local hidden, oldTitle = {}, nil
+  local function Deselect()
+    if not panel:IsShown() then return end
+    panel:Hide()
+    for _, child in ipairs(hidden) do child:Show() end
+    hidden = {}
+    if oldTitle and frame.SetTitle then frame:SetTitle(oldTitle) end
+    oldTitle = nil
+    if kind ~= "panelTemplates" then PanelTemplates_DeselectTab(tab) end
+  end
+  local function Select()
+    if panel:IsShown() then return end
+    if frame.GetTitleText and frame.SetTitle then
+      oldTitle = frame:GetTitleText():GetText()
+      frame:SetTitle(title)
+    end
+    if kind == "displayMode" then
+      for _, other in ipairs(added) do
+        if other ~= tab and other.panel and other.panel:IsShown() and other.Deselect then other.Deselect() end
+      end
+      frame:SetDisplayMode({})
+      frame.displayMode = nil
+      for _, t in ipairs(frame.Tabs or {}) do PanelTemplates_DeselectTab(t) end
+      PanelTemplates_SelectTab(tab)
+    else
+      PanelTemplates_SetTab(frame, index)
+      local keep = { [frame.CloseButton or false] = true }
+      for i = 1, frame.numTabs or 0 do
+        local t = (frame.Tabs and frame.Tabs[i]) or (frame:GetName() and _G[frame:GetName() .. "Tab" .. i])
+        if t then keep[t] = true end
+      end
+      for _, child in ipairs(parts) do
+        if not keep[child] and child:IsShown() then
+          child:Hide()
+          hidden[#hidden + 1] = child
+        end
+      end
+    end
+    panel:Show()
+    Call(h, handler, tab, index, panel)
+  end
+  tab.Deselect = Deselect
+  tab:SetScript("OnClick", Select)
+  -- a game tab chosen: by a click (before the game shows its page), or by code
+  if kind == "displayMode" then
+    hooksecurefunc(frame, "SetDisplayMode", function(_, mode)
+      if type(mode) == "table" and #mode > 0 then Deselect() end
+    end)
+  else
+    for i = 1, index - 1 do
+      local t = (frame.Tabs and frame.Tabs[i]) or (frame:GetName() and _G[frame:GetName() .. "Tab" .. i])
+      if t and t ~= tab then t:HookScript("PreClick", Deselect) end
+    end
+    hooksecurefunc("PanelTemplates_SetTab", function(f, n)
+      if f == frame and n ~= index then Deselect() end
+    end)
+  end
+  -- closed while chosen: it opens on the game's own content next time
+  frame:HookScript("OnHide", Deselect)
+  if kind ~= "panelTemplates" then PanelTemplates_DeselectTab(tab) end
+  return tab
 end`,
 };

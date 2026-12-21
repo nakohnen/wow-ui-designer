@@ -31,11 +31,76 @@ afterEach(async () => {
 const call = (name: string, args: Record<string, unknown> = {}) => client.callTool({ name, arguments: args });
 
 describe("MCP tools", () => {
+  it("lists the game frames and changes one of them", async () => {
+    const cat = textOf(await call("catalog", {}));
+    expect(cat).toContain('"type": "GameFrame"');
+    expect(cat).toContain("- AuctionHouseFrame: The auction house");
+    const gf = await call("game_frames", { name: "AuctionHouseFrame" });
+    const spec = JSON.parse(textOf(gf))[0];
+    expect(spec.addon).toBe("Blizzard_AuctionHouseUI");
+    expect(spec.regions.map((r: { name: string }) => r.name)).toEqual(expect.arrayContaining(["content", "lastTab", "closeButton"]));
+    expect((await call("game_frames", { name: "NoSuchFrame" })).isError).toBe(true);
+
+    const made = await call("create_layout", { name: "AHTab", gameFrame: "AuctionHouseFrame" });
+    expect(made.isError).toBeFalsy();
+    expect(textOf(made)).toContain("auctionHouse GameFrame 800x538 at (16,116)");
+    const ops = [
+      { op: "add", widget: { id: "grip", type: "ResizeGrip", parent: "auctionHouse", anchors: [], props: {}, scripts: {} } },
+      { op: "add", widget: { id: "tab", type: "GameTab", parent: "auctionHouse", anchors: [], props: { text: "Mine", selected: true }, scripts: {} } },
+      { op: "add", widget: { id: "page", type: "Frame", parent: "tab", anchors: [], props: {}, scripts: {} } },
+      {
+        op: "add",
+        widget: { id: "scan", type: "Button", parent: "auctionHouse", anchors: [{ point: "TOPLEFT", relativeTo: "auctionHouse", region: "lastTab", relativePoint: "TOPRIGHT", x: 4 }], props: { text: "Scan" }, scripts: {} },
+      },
+    ];
+    const applied = await call("apply_ops", { name: "AHTab", ops });
+    expect(applied.isError).toBeFalsy();
+    expect(textOf(applied)).toContain("No issues.");
+    const pic = await call("render", { name: "AHTab" });
+    expect((pic.content as Content[]).some((c) => c.type === "image")).toBe(true);
+    const lua = textOf(await call("generate_lua", { name: "AHTab" }));
+    expect(lua).toContain('WhenFrameExists("AuctionHouseFrame", "Blizzard_AuctionHouseUI"');
+    expect(lua).toContain("AddGameTab(f.auctionHouse");
+    expect(lua).toContain('MakeRegion(f.auctionHouse, "Tabs.#last"');
+  });
+
+  it("builds a Table, a Money and a Custom over MCP and renders without guides", async () => {
+    const cat = textOf(await call("catalog", { type: "Table" }));
+    expect(cat).toContain('"name": "columns"');
+    expect((await call("create_layout", { name: "Deals" })).isError).toBeFalsy();
+    const ops = [
+      {
+        op: "add",
+        widget: { id: "deals", type: "Table", parent: "window", anchors: [], props: { columns: [{ key: "item", title: "Item", kind: "item" }, { key: "price", title: "Price", width: 90, kind: "money" }], sortColumn: "price" }, scripts: { OnSortChanged: { handler: "OnDealsSort" }, OnRowEnter: { handler: "OnDealEnter" } } },
+      },
+      { op: "add", widget: { id: "cash", type: "Money", parent: "window", anchors: [{ point: "BOTTOMLEFT", x: 12, y: 12 }], props: { money: 12345 }, scripts: {} } },
+      { op: "add", widget: { id: "graph", type: "Custom", parent: "window", anchors: [{ point: "TOPLEFT", x: 12, y: -30 }], props: { builder: "DrawGraph", label: "graph" }, scripts: {} } },
+    ];
+    const applied = await call("apply_ops", { name: "Deals", ops });
+    expect(textOf(applied)).toContain("No issues.");
+    const pic = await call("render", { name: "Deals", guides: false });
+    expect((pic.content as Content[]).some((c) => c.type === "image")).toBe(true);
+    const gen = await call("generate_lua", { name: "Deals" });
+    const lua = textOf(gen);
+    expect(lua).toContain("MakeTable(f.deals");
+    expect(lua).toContain('sort = "OnDealsSort"');
+    expect(lua).toContain("function f.cash:SetMoney(copper)");
+    expect(lua).toContain('Call(h, "DrawGraph", f.graph, f)');
+    const bad = await call("apply_ops", { name: "Deals", ops: [{ op: "setProps", id: "deals", props: { columns: [{ key: "a b" }] } }] });
+    expect(textOf(bad)).toMatch(/Lua identifiers/);
+  });
+
+  it("serves the guide with a section on the game's own windows", async () => {
+    const r = await client.readResource({ uri: "designer://guide" });
+    expect((r.contents[0] as { text: string }).text).toContain("## Changing the game's own windows");
+    expect((r.contents[0] as { text: string }).text).toContain("## Lists, money and what the addon draws");
+  });
+
   it("offers the contract's tools with descriptions and schemas", async () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
     expect(names).toEqual(
-      ["add_widget", "apply_ops", "catalog", "create_layout", "delete_layout", "generate_lua", "get_layout", "list_layouts", "redo", "remove_widget", "render", "set_script", "undo", "update_widget", "validate"].sort(),
+      ["add_widget", "apply_ops", "catalog", "create_layout", "delete_layout", "game_frames", "generate_lua", "get_layout", "list_layouts", "oracle_answers", "oracle_ask", "oracle_check_layout", "redo", "remove_widget", "render", "set_script", "undo", "update_widget", "validate"].sort(),
     );
     const add = tools.find((t) => t.name === "add_widget")!;
     expect(add.description).toMatch(/y \(UP/);

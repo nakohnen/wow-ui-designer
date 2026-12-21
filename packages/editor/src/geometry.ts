@@ -2,7 +2,7 @@
 // rectangle the user dragged into WoW anchors and sizes, and snapping.
 // Screen coordinates have their origin at the top left with y down; WoW
 // offsets have y up. Everything here is pure and works on plain data.
-import { DEFAULT_SCREEN, type Anchor, type Layout, type Point, type Rect } from "@wow-ui-designer/core";
+import { DEFAULT_SCREEN, anchorTargetRect as coreAnchorTargetRect, type Anchor, type Layout, type Point, type Rect } from "@wow-ui-designer/core";
 
 export const POINTS: Point[] = [
   "TOPLEFT", "TOP", "TOPRIGHT",
@@ -48,13 +48,13 @@ export function screenOf(layout: Layout): { w: number; h: number } {
   return s && s.w > 0 && s.h > 0 ? s : DEFAULT_SCREEN;
 }
 
-/** The rectangle an anchor of widget `id` is relative to. */
+/**
+ * The rectangle an anchor of widget `id` is relative to (the core decides:
+ * "$parent" of a GameTab's child is the game frame; a region is that part
+ * of a game frame; UIParent is the screen).
+ */
 export function anchorTargetRect(layout: Layout, rects: Record<string, Rect>, id: string, a: Anchor): Rect {
-  const w = layout.widgets[id];
-  const rel = a.relativeTo && a.relativeTo !== "$parent" ? a.relativeTo : w?.parent;
-  if (rel && rects[rel]) return rects[rel];
-  const s = screenOf(layout);
-  return { x: 0, y: 0, w: s.w, h: s.h };
+  return coreAnchorTargetRect(layout, rects, id, a);
 }
 
 /** Rounds to whole WoW units and turns -0 into 0. */
@@ -63,11 +63,15 @@ export function tidy(n: number): number {
   return r === 0 ? 0 : r;
 }
 
-/** Whether two anchors fix the width (or the height) without a size. */
+/**
+ * Whether the anchors fix the width (or the height) without a size: as in
+ * the game, only when they fix both edges of that axis (a centre point
+ * doesn't stretch).
+ */
 export function stretches(anchors: Anchor[]): { w: boolean; h: boolean } {
   const hs = new Set(anchors.map((a) => hSide(a.point)));
   const vs = new Set(anchors.map((a) => vSide(a.point)));
-  return { w: hs.size > 1, h: vs.size > 1 };
+  return { w: hs.has(-1) && hs.has(1), h: vs.has(-1) && vs.has(1) };
 }
 
 /** The offsets that put `point` of `rect` where the anchor wants it. */

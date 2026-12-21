@@ -2,6 +2,7 @@
 
 import type { Layout, Point, Widget, WidgetType } from "./types.js";
 import { CATALOG } from "./catalog.js";
+import { gameFrameSpec } from "./gameFrames.js";
 
 export const POINTS: Point[] = ["TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"];
 
@@ -23,8 +24,28 @@ export function screenOf(layout: Layout): { w: number; h: number } {
   return s && s.w > 0 && s.h > 0 ? s : DEFAULT_SCREEN;
 }
 
-/** A new layout: a root Window, 400x300, centred on the screen. */
-export function newLayout(name: string, opts?: { screen?: { w: number; h: number } }): Layout {
+/**
+ * A new layout: a root Window, 400x300, centred on the screen; or, with
+ * `gameFrame`, a root GameFrame standing in for that game window (where
+ * the game usually puts it, at its usual size when the catalog knows it).
+ */
+export function newLayout(name: string, opts?: { screen?: { w: number; h: number }; gameFrame?: string }): Layout {
+  if (opts?.gameFrame) {
+    const spec = gameFrameSpec(opts.gameFrame);
+    const root: Widget = {
+      id: idStem(opts.gameFrame).replace(/Frame$/, "") || "gameFrame",
+      type: "GameFrame",
+      children: [],
+      anchors: spec ? [{ ...spec.position }] : [],
+      size: spec ? { ...spec.size } : { ...CATALOG.GameFrame.defaultSize },
+      props: { frame: opts.gameFrame },
+      scripts: {},
+    };
+    if (!isIdentifier(root.id)) root.id = "gameFrame";
+    const layout: Layout = { version: 1, name, root: root.id, widgets: { [root.id]: root } };
+    if (opts.screen) layout.screen = { w: opts.screen.w, h: opts.screen.h };
+    return layout;
+  }
   const root: Widget = {
     id: "window",
     type: "Window",
@@ -85,9 +106,22 @@ export function isUnder(layout: Layout, id: string, ancestor: string): boolean {
   return false;
 }
 
+/**
+ * The widget a widget's "$parent" means: its parent, except that a GameTab's
+ * children sit on the game frame the tab belongs to (the tab itself is only
+ * its button in the tab row).
+ */
+export function placeParent(layout: Layout | undefined, w: Widget): string | null {
+  const p = w.parent;
+  if (!p) return null;
+  const pw = layout?.widgets[p];
+  if (pw?.type === "GameTab" && pw.parent) return pw.parent;
+  return p;
+}
+
 /** The widget an anchor hangs on: its relativeTo, else the parent (null: the screen). */
-export function anchorTarget(w: Widget, relativeTo: string | undefined): string | null {
-  if (relativeTo === undefined || relativeTo === "$parent" || relativeTo === "") return w.parent ?? null;
+export function anchorTarget(w: Widget, relativeTo: string | undefined, layout?: Layout): string | null {
+  if (relativeTo === undefined || relativeTo === "$parent" || relativeTo === "") return placeParent(layout, w);
   return relativeTo;
 }
 

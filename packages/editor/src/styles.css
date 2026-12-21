@@ -104,6 +104,17 @@ aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; c
   font-size: 12px;
 }
 .palette-item:hover { border-color: #4a525a; }
+.palette-heading { grid-column: 1 / -1; margin: 8px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #8a93a6; }
+/* the game's own windows: hatched, like their stand-ins on the canvas */
+.palette-item.game {
+  grid-column: 1 / -1;
+  color: #c7cede;
+  border-style: dashed;
+  border-color: #5d6780;
+  background: repeating-linear-gradient(45deg, #1a1e27 0 4px, #222838 4px 8px);
+}
+.game-info { font-size: 12px; color: #aab3c5; border: 1px dashed #5d6780; padding: 6px 8px; margin: 6px 0; border-radius: 3px; }
+.game-info p { margin: 2px 0; }
 
 .tree { padding-bottom: 20px; }
 .tree-row {
@@ -190,6 +201,12 @@ aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; c
 .string-row { display: flex; gap: 3px; }
 .string-row input { flex: 1; min-width: 0; }
 .string-list > button { align-self: flex-start; }
+.columns-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.column-row { display: flex; flex-direction: column; gap: 2px; padding: 3px; border: 1px solid #3a3a42; border-radius: 3px; }
+.column-line { display: flex; gap: 3px; align-items: center; min-width: 0; }
+.column-line input[type="text"], .column-line select { flex: 1; min-width: 0; }
+.column-line input.num { width: 44px; flex: 0 0 44px; }
+.columns-field > button { align-self: flex-start; }
 .color-field { display: flex; gap: 4px; align-items: center; }
 .muted { color: var(--muted); }
 .error { color: var(--error); }

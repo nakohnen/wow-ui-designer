@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: Oracle
+## Notes: Answers WoW UI Designer's questions about the game: window and template sizes, fonts and text widths, what exists on this client, and where a generated layout's frames really are.
+## Version: 0.1.0-dev
+## X-License: All Rights Reserved
+## SavedVariables: ORACLE_DB
+
+# Oracle's own code
+Core.lua
+Inspect.lua
+Answer.lua
+Window.lua
+
+# written by the designer (missing until it first asks; the game skips a missing file)
+Questions.lua
+Previews.lua

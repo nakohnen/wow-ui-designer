@@ -61,7 +61,7 @@ the change. Its own writes are recognised and not sent twice.
 | `DELETE /api/layouts/:name` | `{ deleted: name }` |
 | `POST /api/layouts/:name/ops` `{ ops: Op[], client? }` | the state (all ops or none; `null` in `setProps` removes a prop) |
 | `POST /api/layouts/:name/undo`, `/redo` | the state |
-| `GET /api/layouts/:name/render.png?scale=&ids=1&only=&highlight=a,b&background=` | a PNG |
+| `GET /api/layouts/:name/render.png?scale=&ids=1&only=&highlight=a,b&background=&guides=0` | a PNG (`guides=0`: no dashed outlines on frames without a backdrop) |
 | `POST /api/layouts/:name/generate` `{ write?: boolean }` (default true) | `{ files: [{ kind, path, relPath, text, status, note? }], tocLines, issues, outputDir }` |
 | `GET /api/project`, `PUT /api/project` `{ output }` | the `designer.json` settings |
 
@@ -109,9 +109,10 @@ npm run dev -w @wow-ui-designer/editor                      # terminal 2
 
 ## MCP
 
-The tools: `list_layouts`, `get_layout`, `create_layout`, `delete_layout`,
-`catalog`, `apply_ops`, `add_widget`, `update_widget`, `remove_widget`,
-`set_script`, `validate`, `render` (a PNG picture, cropped to the window unless `fullScreen`, plus the widget tree),
+The tools: `list_layouts`, `get_layout`, `create_layout` (with `gameFrame` to
+change one of the game's windows), `delete_layout`, `catalog`, `game_frames`
+(the game's windows, their tabs and regions), `apply_ops`, `add_widget`, `update_widget`, `remove_widget`,
+`set_script`, `validate`, `render` (a PNG picture, cropped to the window unless `fullScreen`; `guides: false` leaves out the dashed outlines; plus the widget tree),
 `generate_lua`, `undo`, `redo`. A resource `designer://guide` and a prompt
 `design-window` explain how anchors work and how to go about a window.
 

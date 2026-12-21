@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "name": "Deals",
+  "root": "window",
+  "widgets": {
+    "window": {
+      "id": "window",
+      "type": "Window",
+      "children": [
+        "deals",
+        "prices",
+        "graph",
+        "cash",
+        "cash2",
+        "note"
+      ],
+      "anchors": [],
+      "size": {
+        "w": 820,
+        "h": 480
+      },
+      "props": {
+        "title": "Deals"
+      },
+      "scripts": {}
+    },
+    "deals": {
+      "id": "deals",
+      "type": "Table",
+      "parent": "window",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 12,
+          "y": -32
+        }
+      ],
+      "props": {
+        "sortColumn": "price",
+        "columns": [
+          {
+            "key": "icon",
+            "title": "",
+            "width": 24,
+            "kind": "icon"
+          },
+          {
+            "key": "item",
+            "title": "Item",
+            "kind": "item"
+          },
+          {
+            "key": "seller",
+            "title": "Seller",
+            "width": 80
+          },
+          {
+            "key": "count",
+            "title": "Qty",
+            "width": 40,
+            "justify": "RIGHT"
+          },
+          {
+            "key": "price",
+            "title": "Price",
+            "width": 110,
+            "justify": "RIGHT",
+            "kind": "money"
+          }
+        ]
+      },
+      "scripts": {
+        "OnRowClick": {
+          "handler": "OnDealClick"
+        },
+        "OnRowEnter": {
+          "handler": "OnDealEnter",
+          "note": "Show the item tooltip (GameTooltip:SetHyperlink)."
+        },
+        "OnSortChanged": {
+          "handler": "OnDealsSorted"
+        }
+      },
+      "size": {
+        "w": 470,
+        "h": 250
+      }
+    },
+    "prices": {
+      "id": "prices",
+      "type": "ScrollList",
+      "parent": "window",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -32
+        }
+      ],
+      "props": {
+        "rowStyle": "item",
+        "items": [
+          "Runecloth;1;12500",
+          "Arcanite Bar;2;1234567",
+          "Felcloth;3;98",
+          "Righteous Orb;4;sold out"
+        ]
+      },
+      "scripts": {},
+      "size": {
+        "w": 300,
+        "h": 250
+      }
+    },
+    "graph": {
+      "id": "graph",
+      "type": "Custom",
+      "parent": "window",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMLEFT",
+          "x": 12,
+          "y": 40
+        }
+      ],
+      "props": {
+        "label": "price graph, drawn by the addon",
+        "builder": "DrawGraph"
+      },
+      "scripts": {
+        "OnSizeChanged": {
+          "handler": "OnGraphResized"
+        }
+      },
+      "size": {
+        "w": 470,
+        "h": 150
+      }
+    },
+    "cash": {
+      "id": "cash",
+      "type": "Money",
+      "parent": "window",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMLEFT",
+          "x": 14,
+          "y": 16
+        }
+      ],
+      "props": {
+        "money": 1234567
+      },
+      "scripts": {}
+    },
+    "cash2": {
+      "id": "cash2",
+      "type": "Money",
+      "parent": "window",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMLEFT",
+          "x": 160,
+          "y": 16
+        }
+      ],
+      "props": {
+        "money": 1234567,
+        "coins": "icons",
+        "font": "GameFontHighlight"
+      },
+      "scripts": {}
+    },
+    "note": {
+      "id": "note",
+      "type": "Text",
+      "parent": "window",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativeTo": "prices",
+          "relativePoint": "BOTTOMLEFT",
+          "y": -8
+        }
+      ],
+      "props": {
+        "font": "GameFontDisableSmall",
+        "text": "Sorted by |cffffd100price|r · |TInterface\\Buttons\\Arrow-Down-Up:12:12|t highest first"
+      },
+      "scripts": {}
+    }
+  },
+  "screen": {
+    "w": 1366,
+    "h": 768
+  },
+  "addon": "MyAddon"
+}

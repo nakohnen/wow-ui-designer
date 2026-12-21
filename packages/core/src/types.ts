@@ -15,6 +15,13 @@ export interface Anchor {
   relativeTo?: string;
   /** Defaults to `point`. */
   relativePoint?: Point;
+  /**
+   * Only when relativeTo is a GameFrame: one of its named regions (its tab
+   * row, its last tab, its content area, its close button; the game-frame
+   * catalog lists them). The anchor hangs on that region instead of the
+   * whole frame.
+   */
+  region?: string;
   /** WoW offsets: x to the right, y UP (as in the game). */
   x?: number;
   y?: number;
@@ -32,7 +39,15 @@ export type WidgetType =
   | "Slider"       // a horizontal or vertical slider
   | "StatusBar"    // a progress bar
   | "Tabs"         // tab buttons under/over a window; each tab shows one child panel
-  | "Dropdown";    // a dropdown menu
+  | "Dropdown"     // a dropdown menu
+  // changing the game's own windows:
+  | "GameFrame"    // a stand-in for an existing game window (AuctionHouseFrame, ...): not created, its children are added to it
+  | "ResizeGrip"   // the resize triangle: makes its parent (an own frame or a game frame) resizable
+  | "GameTab"      // a tab added after a game frame's own tabs; its child Frames are its panel
+  // lists and addon-drawn parts:
+  | "Table"        // a list with column headings (sortable), a fixed row pool and a scroll bar beside the rows
+  | "Money"        // a FontString showing copper as gold, silver and copper (coin colours or coin icons)
+  | "Custom";      // a plain frame the addon draws into (a graph, run-time buttons): the editor draws a placeholder
 
 /** Script names a widget can react to; which ones each type allows is in the catalog. */
 export type ScriptName =
@@ -42,9 +57,13 @@ export type ScriptName =
   | "OnValueChanged" | "OnUpdate" | "OnSizeChanged"
   // generated helpers, not game scripts:
   | "OnTabSelected"   // Tabs: (self, index, panel)
-  | "OnRowClick"      // ScrollList: (self, row, data, index)
-  | "OnRowUpdate"     // ScrollList: (self, row, data, index), fill a row from data
-  | "OnSelect";       // Dropdown: (self, value, text)
+  | "OnRowClick"      // ScrollList, Table: (self, row, data, index, button)
+  | "OnRowUpdate"     // ScrollList, Table: (self, row, data, index), fill a row from data
+  | "OnRowEnter"      // Table: (self, row, data, index), the mouse is over a row (a tooltip); leaving hides GameTooltip
+  | "OnSortChanged"   // Table: (self, column, descending), a heading was clicked
+  | "OnSelect"        // Dropdown: (self, value, text)
+  | "OnResized"       // ResizeGrip: (self, width, height), after a drag ends
+  | "OnAttached";     // GameFrame: (self), once the additions to the game frame are built
 
 export interface ScriptBinding {
   /** The handler function's name in the handlers table, a Lua identifier. */
@@ -112,10 +131,30 @@ export type Op =
 
 export interface PropSpec {
   name: string;
-  type: "string" | "number" | "boolean" | "color" | "enum" | "font" | "stringList" | "texture";
+  type: "string" | "number" | "boolean" | "color" | "enum" | "font" | "stringList" | "texture" | "columns";
   default?: unknown;
   options?: string[];      // for enum and font
   description: string;
+}
+
+/** What a Table column shows: plain text, an icon, copper as money, or an item (icon and quality-coloured name). */
+export type ColumnKind = "text" | "icon" | "money" | "item";
+
+/** One column of a Table (its columns prop). */
+export interface TableColumn {
+  /** The key of the column's value in each row's data (data.cells[key], else data[key]), a Lua identifier. */
+  key: string;
+  /** The heading; empty: none. */
+  title?: string;
+  /** The width; 0 or absent: shares what the fixed columns leave. */
+  width?: number;
+  justify?: "LEFT" | "CENTER" | "RIGHT";
+  /** Default "text". */
+  kind?: ColumnKind;
+  /** Its heading sorts the rows (default true when the Table is sortable). */
+  sortable?: boolean;
+  /** Values drawn in the editor's sample rows, one per row; absent: made up from the kind. */
+  sample?: string[];
 }
 
 export interface WidgetSpec {
@@ -138,6 +177,8 @@ export interface RenderOptions {
   only?: string;
   /** The screen behind the layout: "dark" (default), "checker" or "none". */
   background?: "dark" | "checker" | "none";
+  /** Draw the faint dashed outline of frames without a backdrop (default true). */
+  guides?: boolean;
 }
 
 export interface GeneratedLua {
@@ -147,4 +188,56 @@ export interface GeneratedLua {
   handlersFile: { path: string; text: string };
   /** TOC lines to add (in order). */
   tocLines: string[];
+}
+
+/**
+ * A named part of a game frame that widgets may anchor to (Anchor.region).
+ * It's placed like a widget, by anchors on the frame (relativeTo ignored;
+ * offsets x right, y UP) and a size where the anchors don't set one.
+ * `key`: the game's own object for it, as a path under the frame
+ * ("CloseButton"; "Tabs.#last" is the last of its tabs): the generated code
+ * hangs the region on that object when it's there, else on the anchors.
+ */
+export interface GameRegion {
+  name: string;
+  description: string;
+  anchors: Anchor[];
+  size?: { w?: number; h?: number };
+  key?: string;
+}
+
+/** How a game frame switches its own tabs, which decides how a GameTab joins them. */
+export type GameTabSystem =
+  | "displayMode"     // AuctionHouseFrame: SetDisplayMode, its .Tabs; added tabs go after them (LibAHTab when it's there)
+  | "panelTemplates"  // PanelTemplates_SetNumTabs / PanelTemplates_SetTab, tabs named <Frame>Tab<i> (and .Tabs)
+  | "tabSystem"       // the newer TabSystem mixin (PlayerSpellsFrame, ProfessionsFrame): GameTab not supported yet
+  | "none";           // no tabs of its own
+
+/** An entry of the game-frame catalog (GAME_FRAMES in the core, game_frames over MCP). */
+export interface GameFrameSpec {
+  /** The frame's global name. */
+  name: string;
+  /** What it is, in a few words. */
+  description: string;
+  /** The Blizzard addon that makes it, loaded later on demand; absent: always there. */
+  addon?: string;
+  /** Its usual size on this client (a look-alike guess when `uncertain` says so). */
+  size: { w: number; h: number };
+  /** The title its title bar shows. */
+  title: string;
+  /** Where the game usually puts it (for the picture only; the generated code never moves it). */
+  position: Anchor;
+  /** Whether it has a round portrait at its top left (drawn plainly). */
+  portrait: boolean;
+  tabSystem: GameTabSystem;
+  /** The game's own tabs, left to right (drawn under the frame). */
+  tabs: string[];
+  /** The template its tabs are made from (an added tab uses it too). */
+  tabTemplate?: string;
+  /** Pixels between two tabs (LibAHTab: 3). */
+  tabGap: number;
+  /** The regions widgets may anchor to; "content" is where an added tab's panel goes. */
+  regions: GameRegion[];
+  /** What isn't sure about it on this client (WoW Forever 1.60.1); only the game can tell. */
+  uncertain?: string;
 }

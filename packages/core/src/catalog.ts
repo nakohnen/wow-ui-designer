@@ -4,14 +4,26 @@
 // hands it to the model, and the drawing and the Lua generator read the
 // defaults from it.
 
-import type { PropSpec, ScriptName, WidgetSpec, WidgetType } from "./types.js";
+import type { ColumnKind, PropSpec, ScriptName, TableColumn, WidgetSpec, WidgetType } from "./types.js";
 import { FONT_NAMES } from "./font.js";
+import { gameFrameSpec } from "./gameFrames.js";
 
 export const STRATA = ["", "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP"];
 export const JUSTIFY_H = ["LEFT", "CENTER", "RIGHT"];
 export const JUSTIFY_V = ["TOP", "MIDDLE", "BOTTOM"];
 export const LAYERS = ["BACKGROUND", "BORDER", "ARTWORK", "OVERLAY"];
 export const BACKDROPS = ["none", "dark", "inset", "tooltip"];
+export const COLUMN_KINDS = ["text", "icon", "money", "item"];
+export const ROW_STYLES = ["text", "item"];
+
+/** A Table's columns when it has none set. */
+export const DEFAULT_COLUMNS: TableColumn[] = [
+  { key: "item", title: "Item", kind: "item" },
+  { key: "count", title: "Count", width: 50, justify: "RIGHT" },
+  { key: "price", title: "Price", width: 110, justify: "RIGHT", kind: "money" },
+];
+/** A Table's heading row height (its headerHeight prop's default). */
+export const TABLE_HEADER_HEIGHT = 20;
 
 /** The game template each type is made from (none: a plain frame). */
 export const TEMPLATES: Partial<Record<WidgetType, string>> = {
@@ -25,8 +37,12 @@ export const TAB_TEMPLATE = "PanelTopTabButtonTemplate";
 export const SCROLL_TEMPLATE = "UIPanelScrollFrameTemplate";
 export const BACKDROP_TEMPLATE = "BackdropTemplate";
 
-/** The height of a Tabs widget's row of tab buttons; its pages sit under it. */
+/** The default height of a Tabs widget's row of tab buttons (its tabHeight prop); its pages sit under it. */
 export const TAB_ROW_HEIGHT = 24;
+/** The size of a resize grip (the game's own grip textures are 16x16). */
+export const GRIP_SIZE = 16;
+/** Where a ResizeGrip without anchors sits: this far in from its parent's bottom right (as AH Broadcast's). */
+export const GRIP_INSET = 2;
 /** The width of a ScrollList's scroll bar. */
 export const SCROLLBAR_WIDTH = 10;
 
@@ -135,7 +151,7 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     defaultSize: { w: 0, h: 0 },
     canHaveChildren: false,
     props: [
-      p("text", "string", "Text", "The text. |cffRRGGBB...|r colour codes work in the game; the editor draws them plain."),
+      p("text", "string", "Text", "The text. |cffRRGGBB...|r colours a part (the editor draws it too), |Tpath:size|t puts a texture in it (the editor draws coins and arrows, else a box), || is a bar."),
       fontProp("GameFontNormal"),
       p("justifyH", "enum", "LEFT", "Horizontal alignment.", JUSTIFY_H),
       p("justifyV", "enum", "MIDDLE", "Vertical alignment (when it has a height).", JUSTIFY_V),
@@ -164,12 +180,14 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
   ScrollList: {
     type: "ScrollList",
     description:
-      "A list that scrolls: a fixed pool of rows (as many as fit), moved by the mouse wheel and a scroll bar. Fill it with f.<id>:SetData(list); OnRowUpdate fills each row (row.text by default).",
+      "A list that scrolls: a fixed pool of rows (as many as fit), moved by the mouse wheel and a scroll bar. Fill it with f.<id>:SetData(list); OnRowUpdate fills each row further. " +
+      "rowStyle text: row.text shows the item (or item.text). rowStyle item: row.icon, row.name in the item quality's colour and row.value at the right, from { icon =, name =, quality =, value = } (a number value is copper, shown as money).",
     defaultSize: { w: 240, h: 160 },
     canHaveChildren: false,
     props: [
       p("rowHeight", "number", 18, "Each row's height."),
-      p("items", "stringList", [], "Rows it starts with (and draws in the editor); empty: the editor draws placeholders."),
+      p("items", "stringList", [], "Rows it starts with (and draws in the editor); empty: the editor draws placeholders. With rowStyle item: \"Name;quality;value;icon\" (quality 0-7, value a number of copper or a text; all but the name optional)."),
+      p("rowStyle", "enum", "text", "text: one text per row. item: an icon, the name in its quality's colour and a value at the right (AH Broadcast's price list).", ROW_STYLES),
       fontProp("GameFontHighlightSmall"),
       p("stripes", "boolean", true, "Every other row slightly lighter."),
       p("selectable", "boolean", true, "A clicked row stays marked."),
@@ -219,6 +237,7 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     props: [
       p("tabs", "stringList", ["General", "Options"], "The tabs' titles, one per page."),
       p("selected", "number", 1, "The tab shown first (and in the editor)."),
+      p("tabHeight", "number", TAB_ROW_HEIGHT, "The height of the row of tabs; the pages start under it."),
       ...frameCommon,
     ],
     scripts: ["OnTabSelected", ...showScripts, "OnSizeChanged"],
@@ -237,7 +256,133 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     ],
     scripts: ["OnSelect", "OnEnter", "OnLeave", ...showScripts],
   },
+  Table: {
+    type: "Table",
+    description:
+      "A list with column headings: a fixed pool of rows (as many as fit) with a scroll bar beside them, not over them. Fill it with f.<id>:SetData(list): each item gives its cells by column key " +
+      "(item.cells[key], else item[key]); a column's kind says how a cell shows: text, icon (a texture), money (copper) or item ({ icon =, name =, quality = } or a name). " +
+      "Clicking a heading sorts by that column (again: the other way) and calls OnSortChanged; OnRowUpdate fills a row further, OnRowClick, OnRowEnter for a tooltip. emptyText shows when there are no rows.",
+    defaultSize: { w: 360, h: 200 },
+    canHaveChildren: false,
+    props: [
+      p("columns", "columns", DEFAULT_COLUMNS, "The columns, left to right: key (a Lua identifier), title, width (0: share the rest), justify, kind (text, icon, money, item), sortable, sample (values for the editor's rows)."),
+      p("rowHeight", "number", 18, "Each row's height."),
+      p("headerHeight", "number", TABLE_HEADER_HEIGHT, "The heading row's height; 0: no headings."),
+      fontProp("GameFontHighlightSmall"),
+      p("headerFont", "font", "GameFontNormalSmall", "The headings' font.", FONT_NAMES),
+      p("sortable", "boolean", true, "Clicking a heading sorts by its column (a column can opt out with sortable false)."),
+      p("sortColumn", "string", "", "The column key it starts sorted by; empty: unsorted (the order given)."),
+      p("sortDescending", "boolean", false, "Starts sorted the other way (largest first)."),
+      p("sortsItself", "boolean", true, "Sorts the rows itself by the column's values (numbers as numbers, items by name). Off: OnSortChanged must sort the list and call SetData."),
+      p("emptyText", "string", "Nothing to show.", "Shown over the rows when there are none."),
+      p("stripes", "boolean", true, "Every other row slightly lighter."),
+      p("selectable", "boolean", true, "A clicked row stays marked."),
+      p("backdrop", "boolean", true, "A dark background behind the rows."),
+      ...frameCommon,
+    ],
+    scripts: ["OnRowUpdate", "OnRowClick", "OnRowEnter", "OnSortChanged", ...showScripts, "OnSizeChanged", "OnEnter", "OnLeave"],
+  },
+  Money: {
+    type: "Money",
+    description:
+      "An amount of money (a FontString): copper shown as gold, silver and copper, with the game's coin colours or the coin icons. f.<id>:SetMoney(copper) changes it. Sizes itself like a Text.",
+    defaultSize: { w: 0, h: 0 },
+    canHaveChildren: false,
+    props: [
+      p("money", "number", 1234567, "The amount in copper (1 gold = 10000)."),
+      p("coins", "enum", "letters", "letters: 12g 34s 56c with coloured letters; icons: the coin icons.", ["letters", "icons"]),
+      p("short", "boolean", false, "Leaves the small coins out: copper when there's gold, silver from 100 gold on."),
+      fontProp("GameFontHighlightSmall"),
+      p("justifyH", "enum", "LEFT", "Horizontal alignment (when it has a width).", JUSTIFY_H),
+      p("layer", "enum", "OVERLAY", "The draw layer.", LAYERS),
+      p("hidden", "boolean", false, "Starts hidden."),
+      p("alpha", "number", 1, "Opacity, 0 to 1."),
+    ],
+    scripts: [],
+  },
+  Custom: {
+    type: "Custom",
+    description:
+      "A plain frame the addon draws into at run time (a price graph, buttons made from data): the editor draws a placeholder with its label. " +
+      "The generated code makes the frame and calls the handler named by builder, h.<builder>(frame, f), so the addon can draw in it; bind OnSizeChanged to redraw when it's resized.",
+    defaultSize: { w: 200, h: 120 },
+    canHaveChildren: false,
+    props: [
+      p("builder", "string", "", "The handler that draws into it, called once as h.<builder>(frame, f) after the layout is built (a Lua identifier); empty: none."),
+      p("label", "string", "drawn by the addon", "What the editor's placeholder says (not shown in the game)."),
+      p("backdrop", "enum", "none", "none, dark, inset or tooltip, as a Frame's.", BACKDROPS),
+      p("mouse", "boolean", false, "Takes mouse clicks (EnableMouse)."),
+      tooltip,
+      ...frameCommon,
+    ],
+    scripts: [...showScripts, "OnSizeChanged", "OnUpdate", ...mouseScripts, "OnMouseWheel"],
+  },
+  GameFrame: {
+    type: "GameFrame",
+    description:
+      "A stand-in for one of the game's own windows (AuctionHouseFrame, CharacterFrame, ...; game_frames lists them): it isn't created, its children are added to it once it exists. " +
+      "Use it as a layout's root to change that window (a ResizeGrip, a GameTab, buttons on its regions), or anywhere as something to anchor to. Its size and anchors only place the picture.",
+    defaultSize: { w: 400, h: 300 },
+    canHaveChildren: true,
+    props: [
+      p("frame", "string", "AuctionHouseFrame", "The game frame's global name: one from the game-frame catalog, or any global frame name (then give its size)."),
+      p("addon", "string", "", "The addon that makes it, when it's loaded later (e.g. Blizzard_AuctionHouseUI); empty: the catalog's, or always there."),
+      p("title", "string", "", "The title drawn on the stand-in; empty: the catalog's (or the frame's name)."),
+      p("tabSystem", "enum", "", "How it switches its own tabs; empty: the catalog's (none for a frame it doesn't know).", ["", "none", "displayMode", "panelTemplates"]),
+    ],
+    scripts: ["OnAttached", "OnShow", "OnHide", "OnSizeChanged"],
+  },
+  ResizeGrip: {
+    type: "ResizeGrip",
+    description:
+      "The resize triangle: dragging it resizes its parent (a Window, a Frame or a GameFrame) between the min and max sizes, with the game's grip textures. Without anchors it sits at the parent's bottom right. " +
+      "On a game frame the game keeps placing the window as before; with remember the size comes back each time the window shows.",
+    defaultSize: { w: GRIP_SIZE, h: GRIP_SIZE },
+    canHaveChildren: false,
+    props: [
+      p("minW", "number", 0, "Smallest width; 0: the frame's own width when the grip is made (a game frame never gets smaller than the game made it)."),
+      p("minH", "number", 0, "Smallest height; 0: the frame's own height when the grip is made."),
+      p("maxW", "number", 0, "Largest width; 0: up to the screen's right edge."),
+      p("maxH", "number", 0, "Largest height; 0: down to the screen's bottom edge."),
+      p("remember", "boolean", false, "Keeps the size and sets it again whenever the frame shows (in savedVariable, else for the session only)."),
+      p("savedVariable", "string", "", "With remember: the global name of a SavedVariables table of your addon's (declared in its TOC) to keep sizes in, under \"<layout>.<grip id>\"."),
+      tooltip,
+      p("hidden", "boolean", false, "Starts hidden."),
+    ],
+    scripts: ["OnResized", "OnEnter", "OnLeave"],
+  },
+  GameTab: {
+    type: "GameTab",
+    description:
+      "A tab added to a game frame's tab row, after the game's own tabs (the auction house's through LibAHTab when it's there, as Auctionator and AH Broadcast do; others the PanelTemplates way). " +
+      "Choosing it hides the frame's own content and shows the tab's panel: its child Frames (a Frame without anchors fills the frame's content region). Choosing a game tab again gives the content back. Its parent must be a GameFrame with a tab system.",
+    defaultSize: { w: 90, h: 32 },
+    canHaveChildren: true,
+    props: [
+      p("text", "string", "My Tab", "The tab's text."),
+      p("title", "string", "", "The game frame's title while the tab is chosen; empty: the text."),
+      p("selected", "boolean", false, "In the editor only: drawn as the chosen tab, with its panel instead of the frame's content. In the game the frame opens on its own tab."),
+      tooltip,
+      p("hidden", "boolean", false, "Starts hidden."),
+    ],
+    scripts: ["OnTabSelected", "OnEnter", "OnLeave"],
+  },
 };
+
+/** The type's default size; a GameFrame's is its game window's (from the game-frame catalog). */
+export function defaultSizeOf(w: { type: WidgetType; props: Record<string, unknown> }): { w: number; h: number } {
+  if (w.type === "GameFrame") {
+    const spec = gameFrameSpec(w.props?.frame ?? CATALOG.GameFrame.props[0].default);
+    if (spec) return spec.size;
+  }
+  return CATALOG[w.type]?.defaultSize ?? { w: 100, h: 100 };
+}
+
+/** The height of a Tabs widget's row of tabs. */
+export function tabRowHeight(w: { type: WidgetType; props: Record<string, unknown> }): number {
+  const v = Number(prop(w, "tabHeight"));
+  return Number.isFinite(v) && v >= 0 ? v : TAB_ROW_HEIGHT;
+}
 
 export const WIDGET_TYPES = Object.keys(CATALOG) as WidgetType[];
 
@@ -255,5 +400,38 @@ export function prop<T = unknown>(w: { type: WidgetType; props: Record<string, u
 
 /** Regions (no frame of their own): they hold nothing and take no scripts. */
 export function isRegion(type: WidgetType): boolean {
-  return type === "Text" || type === "Texture";
+  return type === "Text" || type === "Texture" || type === "Money";
+}
+
+/** Widgets that are a FontString sized by their text (Text, Money). */
+export function isTextLike(type: WidgetType): boolean {
+  return type === "Text" || type === "Money";
+}
+
+/** A Table's columns (its prop, else the defaults), each with its kind and justify filled in. */
+export interface ColumnInfo {
+  key: string;
+  title: string;
+  /** 0: shares the rest. */
+  width: number;
+  justify: "LEFT" | "CENTER" | "RIGHT";
+  kind: ColumnKind;
+  sortable: boolean;
+  sample?: string[];
+}
+
+export function tableColumns(w: { type: WidgetType; props: Record<string, unknown> }): ColumnInfo[] {
+  const raw = prop<unknown>(w, "columns");
+  const list = Array.isArray(raw) ? (raw as TableColumn[]) : DEFAULT_COLUMNS;
+  return list
+    .filter((c) => c && typeof c === "object")
+    .map((c) => ({
+      key: String(c.key ?? ""),
+      title: String(c.title ?? ""),
+      width: Number(c.width) > 0 ? Number(c.width) : 0,
+      justify: (c.justify === "CENTER" || c.justify === "RIGHT" ? c.justify : "LEFT") as ColumnInfo["justify"],
+      kind: (COLUMN_KINDS.includes(String(c.kind)) ? c.kind : "text") as ColumnKind,
+      sortable: c.sortable !== false,
+      ...(Array.isArray(c.sample) ? { sample: c.sample.map(String) } : {}),
+    }));
 }

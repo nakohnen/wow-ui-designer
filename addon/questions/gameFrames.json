@@ -1,0 +1,73 @@
+{
+  "description": "The game windows in the designer's game-frame catalog (gameFrames.ts): size, anchors, regions, children and tabs, one level deep. Settles the catalog's 'uncertain' sizes, tabs and tab templates.",
+  "questions": [
+    {
+      "type": "frame",
+      "name": "AuctionHouseFrame",
+      "addon": "Blizzard_AuctionHouseUI",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "TradeFrame",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "MerchantFrame",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "CharacterFrame",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "LootFrame",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "MailFrame",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "BankFrame",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "GossipFrame",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "QuestFrame",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "FriendsFrame",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "PlayerSpellsFrame",
+      "addon": "Blizzard_PlayerSpells",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "ProfessionsFrame",
+      "addon": "Blizzard_Professions",
+      "depth": 1
+    },
+    {
+      "type": "frame",
+      "name": "SettingsPanel",
+      "depth": 1
+    }
+  ]
+}

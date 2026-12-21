@@ -1,0 +1,1219 @@
+{
+  "version": 1,
+  "name": "ChartWindow",
+  "addon": "AHBroadcast",
+  "handlers": "ChartWindowHandlers",
+  "root": "window",
+  "widgets": {
+    "window": {
+      "id": "window",
+      "type": "Window",
+      "children": [
+        "titleIcon",
+        "chartBody"
+      ],
+      "anchors": [],
+      "props": {
+        "title": "AH Broadcast: price history",
+        "strata": "DIALOG",
+        "resizable": true,
+        "minW": 520,
+        "minH": 420
+      },
+      "scripts": {
+        "OnSizeChanged": {
+          "handler": "OnChartSizeChanged"
+        },
+        "OnHide": {
+          "handler": "OnChartHide"
+        }
+      },
+      "size": {
+        "w": 760,
+        "h": 560
+      },
+      "globalName": "AHBroadcastChart"
+    },
+    "titleIcon": {
+      "id": "titleIcon",
+      "type": "Texture",
+      "children": [],
+      "anchors": [
+        {
+          "point": "RIGHT",
+          "relativeTo": "window",
+          "relativePoint": "TOP",
+          "x": -77.7373046875,
+          "y": -12
+        }
+      ],
+      "props": {
+        "texture": "Interface\\AddOns\\AHBroadcast\\Media\\icon",
+        "color": "#ffffff"
+      },
+      "scripts": {},
+      "parent": "window",
+      "size": {
+        "w": 16,
+        "h": 16
+      }
+    },
+    "chartBody": {
+      "id": "chartBody",
+      "type": "Frame",
+      "children": [
+        "detail"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": -310,
+          "y": -24
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {},
+      "parent": "window"
+    },
+    "detail": {
+      "id": "detail",
+      "type": "Frame",
+      "children": [
+        "itemIcon",
+        "itemName",
+        "now",
+        "stats",
+        "depth",
+        "value",
+        "btnWatch",
+        "btnBuy",
+        "btnPop",
+        "res1m",
+        "res5m",
+        "res15m",
+        "res30m",
+        "res1h",
+        "res4h",
+        "res12h",
+        "res1D",
+        "res3D",
+        "res1W",
+        "res1M",
+        "res3M",
+        "btnStyle",
+        "smaCheck",
+        "smaLabel",
+        "smaBox",
+        "emaCheck",
+        "emaLabel",
+        "emaBox",
+        "btnClear",
+        "btnLine",
+        "btnVLine",
+        "btnHLine",
+        "priceGraph",
+        "maLegend",
+        "toolHint",
+        "depthTitle",
+        "depthGraph",
+        "depthBeyond",
+        "range",
+        "legend"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 318,
+          "y": 0
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {},
+      "scripts": {},
+      "parent": "chartBody"
+    },
+    "itemIcon": {
+      "id": "itemIcon",
+      "type": "Frame",
+      "children": [
+        "itemIconTexture"
+      ],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -8
+        }
+      ],
+      "props": {
+        "mouse": true
+      },
+      "scripts": {
+        "OnEnter": {
+          "handler": "OnItemIconEnter"
+        },
+        "OnLeave": {
+          "handler": "OnItemIconLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 36,
+        "h": 36
+      }
+    },
+    "itemIconTexture": {
+      "id": "itemIconTexture",
+      "type": "Texture",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "point": "BOTTOMRIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "texture": "Interface\\Icons\\INV_Fabric_Mageweave_01",
+        "color": "#ffffff"
+      },
+      "scripts": {},
+      "parent": "itemIcon"
+    },
+    "itemName": {
+      "id": "itemName",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativeTo": "itemIcon",
+          "relativePoint": "TOPRIGHT",
+          "x": 10,
+          "y": -1
+        },
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "detail",
+          "relativePoint": "TOPRIGHT",
+          "x": -242,
+          "y": -9
+        }
+      ],
+      "props": {
+        "text": "Mageweave Cloth",
+        "font": "GameFontNormalLarge",
+        "color": "#ffffff",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "now": {
+      "id": "now",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativeTo": "itemIcon",
+          "relativePoint": "TOPRIGHT",
+          "x": 10,
+          "y": -22
+        }
+      ],
+      "props": {
+        "text": "Last seen: 4|cffc7c7cfs|r 59|cffeda55fc|r, just now",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "stats": {
+      "id": "stats",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -52
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -52
+        }
+      ],
+      "props": {
+        "text": "Over 17 days: lowest 1|cffc7c7cfs|r 19|cffeda55fc|r, highest 5|cffc7c7cfs|r 76|cffeda55fc|r.  7-day average: 4|cffc7c7cfs|r 27|cffeda55fc|r.",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "depth": {
+      "id": "depth",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -67
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -67
+        }
+      ],
+      "props": {
+        "text": "Market depth, just now: 14278 listed from 4|cffc7c7cfs|r 59|cffeda55fc|r to 43|cffffd100g|r 30|cffc7c7cfs|r, 50% at 5|cffc7c7cfs|r or less, average 10|cffc7c7cfs|r 60|cffeda55fc|r |cff808080(hover the chart for all)|r",
+        "font": "GameFontHighlightSmall",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "value": {
+      "id": "value",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -82
+        },
+        {
+          "point": "TOPRIGHT",
+          "x": -12,
+          "y": -82
+        }
+      ],
+      "props": {
+        "text": "Market value: 4|cffc7c7cfs|r 59|cffeda55fc|r - 5|cffc7c7cfs|r   Deposit: 50|cffeda55fc|r (24h)",
+        "font": "GameFontHighlightSmall",
+        "wordWrap": false
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "btnWatch": {
+      "id": "btnWatch",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -20,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Watch"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnWatchClick"
+        },
+        "OnEnter": {
+          "handler": "OnWatchEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 80,
+        "h": 20
+      }
+    },
+    "btnBuy": {
+      "id": "btnBuy",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "btnWatch",
+          "relativePoint": "TOPLEFT",
+          "x": -4,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "Buy",
+        "tooltip": "Opens it on the auction house's Buy page, with its listings to buy from."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnBuyClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 60,
+        "h": 20
+      }
+    },
+    "btnPop": {
+      "id": "btnPop",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -168,
+          "y": -8
+        }
+      ],
+      "props": {
+        "text": "Pop out"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnPopClick"
+        },
+        "OnEnter": {
+          "handler": "OnPopEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "res1m": {
+      "id": "res1m",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1m"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res5m": {
+      "id": "res5m",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 35,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "5m"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res15m": {
+      "id": "res15m",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 70,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "15m"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res30m": {
+      "id": "res30m",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 105,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "30m"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res1h": {
+      "id": "res1h",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 140,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1h"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res4h": {
+      "id": "res4h",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 175,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "4h"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res12h": {
+      "id": "res12h",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 210,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "12h"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res1D": {
+      "id": "res1D",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 245,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1D"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res3D": {
+      "id": "res3D",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 280,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "3D"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res1W": {
+      "id": "res1W",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 315,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1W"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res1M": {
+      "id": "res1M",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 350,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "1M"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "res3M": {
+      "id": "res3M",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 385,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "3M"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnResolutionClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 34,
+        "h": 20
+      }
+    },
+    "btnStyle": {
+      "id": "btnStyle",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -20,
+          "y": -100
+        }
+      ],
+      "props": {
+        "text": "Line"
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnStyleClick"
+        },
+        "OnEnter": {
+          "handler": "OnStyleEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 70,
+        "h": 20
+      }
+    },
+    "smaCheck": {
+      "id": "smaCheck",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 0,
+          "y": -123
+        }
+      ],
+      "props": {
+        "text": ""
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnAverageClick"
+        },
+        "OnEnter": {
+          "handler": "OnAverageEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "smaLabel": {
+      "id": "smaLabel",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "relativeTo": "smaCheck",
+          "relativePoint": "RIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "SMA",
+        "font": "GameFontHighlightSmall",
+        "color": "#4dd9ff"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "smaBox": {
+      "id": "smaBox",
+      "type": "EditBox",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 58,
+          "y": -125
+        }
+      ],
+      "props": {
+        "text": "20",
+        "numeric": true,
+        "maxLetters": 3
+      },
+      "scripts": {
+        "OnEnterPressed": {
+          "handler": "OnAverageEnterPressed"
+        },
+        "OnEscapePressed": {
+          "handler": "OnAverageEscapePressed"
+        },
+        "OnEditFocusLost": {
+          "handler": "OnAverageFocusLost"
+        },
+        "OnEnter": {
+          "handler": "OnAverageEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 30,
+        "h": 18
+      }
+    },
+    "emaCheck": {
+      "id": "emaCheck",
+      "type": "CheckButton",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 100,
+          "y": -123
+        }
+      ],
+      "props": {
+        "text": ""
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnAverageClick"
+        },
+        "OnEnter": {
+          "handler": "OnAverageEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 22,
+        "h": 22
+      }
+    },
+    "emaLabel": {
+      "id": "emaLabel",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "LEFT",
+          "relativeTo": "emaCheck",
+          "relativePoint": "RIGHT",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "props": {
+        "text": "EMA",
+        "font": "GameFontHighlightSmall",
+        "color": "#ff73d9"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "emaBox": {
+      "id": "emaBox",
+      "type": "EditBox",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 158,
+          "y": -125
+        }
+      ],
+      "props": {
+        "text": "9",
+        "numeric": true,
+        "maxLetters": 3
+      },
+      "scripts": {
+        "OnEnterPressed": {
+          "handler": "OnAverageEnterPressed"
+        },
+        "OnEscapePressed": {
+          "handler": "OnAverageEscapePressed"
+        },
+        "OnEditFocusLost": {
+          "handler": "OnAverageFocusLost"
+        },
+        "OnEnter": {
+          "handler": "OnAverageEnter"
+        },
+        "OnLeave": {
+          "handler": "OnButtonLeave"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 30,
+        "h": 18
+      }
+    },
+    "btnClear": {
+      "id": "btnClear",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -20,
+          "y": -124
+        }
+      ],
+      "props": {
+        "text": "Clear",
+        "tooltip": "Removes this item's lines."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnClearDrawingsClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 48,
+        "h": 20
+      }
+    },
+    "btnLine": {
+      "id": "btnLine",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -72,
+          "y": -124
+        }
+      ],
+      "props": {
+        "text": "Line",
+        "tooltip": "Trend line: click its start on the chart, then its end."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnToolClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 44,
+        "h": 20
+      }
+    },
+    "btnVLine": {
+      "id": "btnVLine",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -120,
+          "y": -124
+        }
+      ],
+      "props": {
+        "text": "V line",
+        "tooltip": "Vertical line: click a time on the chart."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnToolClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 52,
+        "h": 20
+      }
+    },
+    "btnHLine": {
+      "id": "btnHLine",
+      "type": "Button",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "x": -176,
+          "y": -124
+        }
+      ],
+      "props": {
+        "text": "H line",
+        "tooltip": "Horizontal line: click a price on the chart."
+      },
+      "scripts": {
+        "OnClick": {
+          "handler": "OnToolClick"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 52,
+        "h": 20
+      }
+    },
+    "priceGraph": {
+      "id": "priceGraph",
+      "type": "Custom",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 74,
+          "y": -156
+        }
+      ],
+      "props": {
+        "builder": "BuildPriceGraph",
+        "label": "price history: candles, line or depth, volume bars, axes (NewGraph, DrawChart)",
+        "mouse": true
+      },
+      "scripts": {
+        "OnMouseWheel": {
+          "handler": "OnGraphMouseWheel"
+        },
+        "OnMouseUp": {
+          "handler": "OnGraphMouseUp"
+        },
+        "OnEnter": {
+          "handler": "OnGraphEnter"
+        },
+        "OnLeave": {
+          "handler": "OnGraphLeave"
+        },
+        "OnUpdate": {
+          "handler": "OnGraphUpdate"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 630,
+        "h": 172
+      }
+    },
+    "maLegend": {
+      "id": "maLegend",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "relativeTo": "priceGraph",
+          "relativePoint": "TOPLEFT",
+          "x": 6,
+          "y": -4
+        }
+      ],
+      "props": {
+        "text": "",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "toolHint": {
+      "id": "toolHint",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "priceGraph",
+          "relativePoint": "TOPRIGHT",
+          "x": -6,
+          "y": -4
+        }
+      ],
+      "props": {
+        "text": "",
+        "font": "GameFontHighlightSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "depthTitle": {
+      "id": "depthTitle",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMLEFT",
+          "relativeTo": "detail",
+          "relativePoint": "TOPLEFT",
+          "x": 74,
+          "y": -360
+        }
+      ],
+      "props": {
+        "text": "Market depth, latest, just now: 14278 listed  |cff808080(units listed up to each price)|r",
+        "font": "GameFontNormalSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "depthGraph": {
+      "id": "depthGraph",
+      "type": "Custom",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPLEFT",
+          "x": 74,
+          "y": -364
+        }
+      ],
+      "props": {
+        "builder": "BuildDepthGraph",
+        "label": "market depth: units listed up to each price (DrawDepth)",
+        "mouse": true
+      },
+      "scripts": {
+        "OnEnter": {
+          "handler": "OnDepthEnter"
+        },
+        "OnLeave": {
+          "handler": "OnDepthLeave"
+        },
+        "OnUpdate": {
+          "handler": "OnDepthUpdate"
+        }
+      },
+      "parent": "detail",
+      "size": {
+        "w": 630,
+        "h": 116
+      }
+    },
+    "depthBeyond": {
+      "id": "depthBeyond",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "TOPRIGHT",
+          "relativeTo": "depthGraph",
+          "relativePoint": "TOPRIGHT",
+          "x": -4,
+          "y": -4
+        }
+      ],
+      "props": {
+        "text": "100%: 43|cffffd100g|r 30|cffc7c7cfs|r >",
+        "font": "GameFontDisableSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "range": {
+      "id": "range",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMLEFT",
+          "relativeTo": "detail",
+          "relativePoint": "BOTTOMLEFT",
+          "x": 74,
+          "y": 14
+        }
+      ],
+      "props": {
+        "text": "18 Oct  to  16 Dec",
+        "font": "GameFontDisableSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    },
+    "legend": {
+      "id": "legend",
+      "type": "Text",
+      "children": [],
+      "anchors": [
+        {
+          "point": "BOTTOMRIGHT",
+          "x": -20,
+          "y": 14
+        }
+      ],
+      "props": {
+        "text": "|cffffd100—|r last price   |cff5999ff■|r lowest to highest",
+        "font": "GameFontDisableSmall"
+      },
+      "scripts": {},
+      "parent": "detail"
+    }
+  },
+  "screen": {
+    "w": 1366,
+    "h": 768
+  }
+}

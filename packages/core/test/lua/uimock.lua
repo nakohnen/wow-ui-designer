@@ -15,13 +15,16 @@ M.tooltip = { shown = false }
 
 local Methods = {}
 
+-- fields and methods a frame may or may not have in the game (nil, not an error, when missing)
+M.MAYBE = { Tabs = true, CloseButton = true, SetDisplayMode = true, SetMinResize = true, SetMaxResize = true }
+
 -- methods that only need to exist (their effect doesn't matter here)
 local QUIET = {
   "SetToplevel", "EnableMouse", "SetClampedToScreen", "SetMovable", "SetResizable", "RegisterForDrag",
   "RegisterForClicks", "SetNormalTexture", "SetHighlightTexture", "SetPushedTexture", "SetJustifyV",
   "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetOrientation", "SetValueStep", "SetObeyStepOnDrag",
   "SetStatusBarTexture", "SetStatusBarColor", "SetVertexColor", "SetRotation", "SetBackdropColor",
-  "EnableMouseWheel", "StartMoving", "StopMovingOrSizing", "SetUserPlaced",
+  "EnableMouseWheel", "StartMoving", "SetHitRectInsets",
 }
 for _, name in ipairs(QUIET) do Methods[name] = function() end end
 
@@ -31,7 +34,7 @@ local function New(otype, name, parent, template)
   setmetatable(o, { __index = function(_, k)
     local m = Methods[k]
     if m ~= nil then return m end
-    if type(k) == "string" and k:match("^%u") then
+    if type(k) == "string" and k:match("^%u") and not M.MAYBE[k] then
       error("uimock: no method " .. k .. " on a " .. otype, 2)
     end
     return nil
@@ -89,21 +92,22 @@ local function Resolve(o, depth)
     hx[#hx + 1] = { f = fx, v = l + rfx * w + p.x }
     vy[#vy + 1] = { f = fy, v = b + rfy * h + p.y }
   end
-  local function Solve(cs)
-    local a = cs[1]
-    for i = #cs, 2, -1 do
-      local c = cs[i]
-      if c.f ~= a.f then
-        local size = math.max(0, (c.v - a.v) / (c.f - a.f))
-        return a.v - a.f * size, size
-      end
+  -- Per axis, as the game does: both edges fixed stretch it; one edge fixed
+  -- places it with its own size (a centre on that axis is ignored then);
+  -- only a centre: its own size around it. The last anchor on a point wins.
+  local function Solve(cs, own)
+    local lo, hi, mid
+    for _, c in ipairs(cs) do
+      if c.f == 0 then lo = c.v elseif c.f == 1 then hi = c.v else mid = c.v end
     end
+    if lo and hi then return lo, math.max(0, hi - lo) end
+    if lo then return lo, own end
+    if hi then return hi - own, own end
+    return mid - own / 2, own
   end
   local ow, oh = OwnSize(o)
-  local x, w = Solve(hx)
-  if not x then w = ow; x = hx[#hx].v - hx[#hx].f * w end
-  local y, h = Solve(vy)
-  if not y then h = oh; y = vy[#vy].v - vy[#vy].f * h end
+  local x, w = Solve(hx, ow)
+  local y, h = Solve(vy, oh)
   return x, y, w, h
 end
 M.Resolve = Resolve
@@ -183,6 +187,30 @@ function Methods:HookScript(script, fn)
 end
 function Methods:SetResizeBounds(a, b, c, d) self.bounds = { a, b, c, d } end
 function Methods:StartSizing(point) self.sizingFrom = point end
+function Methods:StopMovingOrSizing() self.sizingFrom = nil end
+function Methods:SetUserPlaced(on) self.userPlaced = on and true or false end
+function Methods:IsUserPlaced() return self.userPlaced or false end
+function Methods:IsProtected() return false end
+function Methods:SetID(id) self.id = id end
+function Methods:GetID() return self.id or 0 end
+function Methods:IsObjectType(t) return self.otype == t or (t == "Frame" and self.otype ~= "FontString" and self.otype ~= "Texture") end
+function Methods:GetChildren()
+  local out = {}
+  for _, o in ipairs(M.frames) do
+    if o.parent == self and o.otype ~= "FontString" and o.otype ~= "Texture" then out[#out + 1] = o end
+  end
+  return unpack(out)
+end
+function Methods:RegisterEvent(ev) self.events = self.events or {}; self.events[ev] = true end
+function Methods:UnregisterEvent(ev) if self.events then self.events[ev] = nil end end
+function Methods:SetTitle(t)
+  self.titleText = self.titleText or self:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  self.titleText:SetText(t)
+end
+function Methods:GetTitleText()
+  self.titleText = self.titleText or self:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  return self.titleText
+end
 
 -- text
 function Methods:SetText(t)
@@ -201,7 +229,9 @@ function Methods:SetTextColor(r, g, b, a) self.textColor = { r, g, b, a } end
 function Methods:Click(button)
   if self.disabled then return end
   if self.otype == "CheckButton" then self.checked = not self.checked end
+  Fire(self, "PreClick", button or "LeftButton", false)
   Fire(self, "OnClick", button or "LeftButton", false)
+  Fire(self, "PostClick", button or "LeftButton", false)
 end
 function Methods:Enable() self.disabled = false end
 function Methods:Disable() self.disabled = true end
@@ -258,6 +288,8 @@ local TEMPLATES = {
   InputBoxTemplate = function(f) f:SetScript("OnEscapePressed", function(self) self:ClearFocus() end) end,
   UIPanelScrollFrameTemplate = function(f) f.ScrollBar = M.CreateFrame("Slider", nil, f) end,
   PanelTopTabButtonTemplate = function(f) f.isTabTemplate = true end,
+  PanelTabButtonTemplate = function(f) f.isTabTemplate = true; f.h = 32 end,
+  AuctionHouseFrameDisplayModeTabTemplate = function(f) f.isTabTemplate = true; f.h = 32 end,
   BackdropTemplate = function() end,
 }
 M.TEMPLATES = TEMPLATES
@@ -294,11 +326,7 @@ function M.Install()
   M.UIParent = New("Frame", "UIParent")
   M.UIParent.w, M.UIParent.h = M.SCREEN_W, M.SCREEN_H
   _G.UISpecialFrames = {}
-  _G.PanelTemplates_TabResize = function(tab, padding)
-    tab.w = #tostring(tab.text or "") * 7 + (padding or 0) * 2
-  end
-  _G.PanelTemplates_SelectTab = function(b) b.tabSelected = true end
-  _G.PanelTemplates_DeselectTab = function(b) b.tabSelected = false end
+  M.InstallPanelTemplates()
   _G.GameTooltip = {
     SetOwner = function(_, owner) M.tooltip.owner = owner end,
     SetText = function(_, text) M.tooltip.text = text end,
@@ -306,6 +334,219 @@ function M.Install()
     Show = function() M.tooltip.shown = true end,
     Hide = function() M.tooltip.shown = false end,
   }
+end
+
+---------------------------------------------------------------------------
+-- the game's own windows, their tab systems and late loading
+
+M.loaded = {}         -- addons loaded so far
+M.addonFrames = {}    -- [addon] = function() that makes its frames
+M.hooks = {}          -- what hooksecurefunc was asked to hook (for the tests)
+
+-- Fires an event on every frame registered for it.
+function M.FireEvent(ev, ...)
+  local list = {}
+  for _, f in ipairs(M.frames) do
+    if f.events and f.events[ev] then list[#list + 1] = f end
+  end
+  for _, f in ipairs(list) do
+    if f.events and f.events[ev] then Fire(f, "OnEvent", ev, ...) end
+  end
+end
+
+local continueOn = {} -- EventUtil.ContinueOnAddOnLoaded callbacks by addon
+
+-- Loads a (Blizzard) addon: makes its frames, then ADDON_LOADED.
+function M.LoadAddOn(name)
+  if M.loaded[name] then return end
+  M.loaded[name] = true
+  if M.addonFrames[name] then M.addonFrames[name]() end
+  M.FireEvent("ADDON_LOADED", name)
+  local list = continueOn[name]
+  continueOn[name] = nil
+  for _, fn in ipairs(list or {}) do fn() end
+end
+
+local function GetTab(frame, i)
+  return (frame.Tabs and frame.Tabs[i]) or (frame:GetName() and _G[frame:GetName() .. "Tab" .. i])
+end
+
+function M.InstallPanelTemplates()
+  _G.PanelTemplates_TabResize = function(tab, padding)
+    tab.w = #tostring(tab.text or "") * 7 + (padding or 0) * 2
+  end
+  _G.PanelTemplates_SelectTab = function(b) b.tabSelected = true end
+  _G.PanelTemplates_DeselectTab = function(b) b.tabSelected = false end
+  _G.PanelTemplates_UpdateTabs = function(frame)
+    for i = 1, frame.numTabs or 0 do
+      local t = GetTab(frame, i)
+      if t then t.tabSelected = (i == frame.selectedTab) end
+    end
+  end
+  _G.PanelTemplates_SetNumTabs = function(frame, n) frame.numTabs = n; PanelTemplates_UpdateTabs(frame) end
+  _G.PanelTemplates_SetTab = function(frame, id) frame.selectedTab = id; PanelTemplates_UpdateTabs(frame) end
+  _G.PanelTemplates_GetSelectedTab = function(frame) return frame.selectedTab end
+end
+
+-- hooksecurefunc(table, name, fn) or hooksecurefunc(name, fn): fn runs after the original.
+local function Hook(tbl, name, fn)
+  if type(tbl) == "string" then tbl, name, fn = _G, tbl, name end
+  local old = tbl[name]
+  assert(type(old) == "function", "hooksecurefunc: no function " .. tostring(name))
+  M.hooks[#M.hooks + 1] = name
+  tbl[name] = function(...)
+    local a, b, c, d = old(...)
+    fn(...)
+    return a, b, c, d
+  end
+end
+
+-- A window like the game's UI panels: a size, a place, a close button, a title.
+local function GameWindow(name, w, h)
+  local f = New("Frame", name, M.UIParent)
+  f.w, f.h = w, h
+  f:SetPoint("TOPLEFT", M.UIParent, "TOPLEFT", 16, -116)
+  f.CloseButton = M.CreateFrame("Button", nil, f)
+  f.CloseButton:SetSize(24, 24)
+  f.CloseButton:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+  f:SetTitle(name)
+  return f
+end
+M.GameWindow = GameWindow
+
+-- The auction house, as the modern UI makes it (Blizzard_AuctionHouseUI):
+-- three tabs in .Tabs; SetDisplayMode(mode) shows the frames the mode names.
+local function MakeAuctionHouse()
+  local ah = GameWindow("AuctionHouseFrame", 800, 538)
+  ah:SetTitle("Auction House")
+  local modes = { { "BrowseResultsFrame" }, { "ItemSellFrame" }, { "AuctionsFrame" } }
+  for _, mode in ipairs(modes) do
+    local page = M.CreateFrame("Frame", nil, ah)
+    page:SetAllPoints(ah)
+    ah[mode[1]] = page
+  end
+  function ah:SetDisplayMode(mode)
+    self.displayMode = mode
+    local on = {}
+    for _, key in ipairs(mode) do on[key] = true end
+    for _, m in ipairs(modes) do self[m[1]]:SetShown(on[m[1]] or false) end
+  end
+  ah.Tabs = {}
+  for i, text in ipairs({ "Buy", "Sell", "Auctions" }) do
+    local t = M.CreateFrame("Button", nil, ah, "AuctionHouseFrameDisplayModeTabTemplate")
+    t:SetID(i)
+    t:SetText(text)
+    PanelTemplates_TabResize(t, 20)
+    if i == 1 then t:SetPoint("TOPLEFT", ah, "BOTTOMLEFT", 20, 2) else t:SetPoint("TOPLEFT", ah.Tabs[i - 1], "TOPRIGHT", 3, 0) end
+    t:SetScript("OnClick", function()
+      PanelTemplates_SetTab(ah, i)
+      ah:SetDisplayMode(modes[i])
+    end)
+    ah.Tabs[i] = t
+  end
+  PanelTemplates_SetNumTabs(ah, 3)
+  PanelTemplates_SetTab(ah, 1)
+  ah:SetDisplayMode(modes[1])
+  ah:SetScript("OnShow", function(self) self:SetDisplayMode(modes[1]); PanelTemplates_SetTab(self, 1) end)
+end
+
+-- The character window (always there): tabs CharacterFrameTab1..3 (no .Tabs),
+-- each showing one of its subframes, the PanelTemplates way.
+local function MakeCharacterFrame()
+  local cf = GameWindow("CharacterFrame", 338, 424)
+  local subs = { "PaperDollFrame", "ReputationFrame", "TokenFrame" }
+  for _, name in ipairs(subs) do
+    local s = M.CreateFrame("Frame", name, cf)
+    s:SetAllPoints(cf)
+  end
+  local function ShowSub(i)
+    for j, name in ipairs(subs) do _G[name]:SetShown(i == j) end
+  end
+  for i, text in ipairs({ "Character", "Reputation", "Currency" }) do
+    local t = M.CreateFrame("Button", "CharacterFrameTab" .. i, cf, "PanelTabButtonTemplate")
+    t:SetID(i)
+    t:SetText(text)
+    PanelTemplates_TabResize(t, 20)
+    if i == 1 then t:SetPoint("TOPLEFT", cf, "BOTTOMLEFT", 20, 2) else t:SetPoint("TOPLEFT", _G["CharacterFrameTab" .. (i - 1)], "TOPRIGHT", 3, 0) end
+    t:SetScript("OnClick", function()
+      ShowSub(i)
+      PanelTemplates_SetTab(cf, i)
+    end)
+  end
+  PanelTemplates_SetNumTabs(cf, 3)
+  PanelTemplates_SetTab(cf, 1)
+  ShowSub(1)
+end
+
+-- LibAHTab-1-0, as Auctionator ships it (the parts the generated code uses).
+function M.InstallLibAHTab()
+  local lib = { tabs = {}, ids = {} }
+  function lib:CreateTab(id, attached, text, header)
+    assert(AuctionHouseFrame, "Wait for the AH to open before creating your tab")
+    if self.ids[id] then error("The tab id already exists") end
+    if not self.root then
+      self.root = M.CreateFrame("Frame", nil, AuctionHouseFrame)
+      self.root:SetSize(10, 10)
+      self.root:SetPoint("TOPLEFT", AuctionHouseFrame.Tabs[#AuctionHouseFrame.Tabs], "TOPRIGHT")
+      hooksecurefunc(AuctionHouseFrame, "SetDisplayMode", function(_, mode)
+        if mode ~= nil and #mode > 0 then
+          for _, t in ipairs(lib.tabs) do t.frameRef:Hide(); PanelTemplates_DeselectTab(t) end
+        end
+      end)
+    end
+    local t = M.CreateFrame("Button", "LibAHFrame-1.0-" .. id, self.root, "AuctionHouseFrameDisplayModeTabTemplate")
+    self.tabs[#self.tabs + 1] = t
+    self.ids[id] = t
+    t:SetText(text)
+    if #self.tabs > 1 then t:SetPoint("TOPLEFT", self.tabs[#self.tabs - 1], "TOPRIGHT", 3, 0) else t:SetPoint("TOPLEFT", self.root, "TOPLEFT", 3, 0) end
+    t.frameRef, t.tabHeader = attached, header or text
+    attached:Hide()
+    t:SetScript("OnClick", function() lib:SetSelected(id) end)
+  end
+  function lib:GetButton(id) return self.ids[id] end
+  function lib:SetSelected(id)
+    AuctionHouseFrame:SetDisplayMode({})
+    AuctionHouseFrame.displayMode = nil
+    for _, t in ipairs(self.tabs) do t.frameRef:Hide(); PanelTemplates_DeselectTab(t) end
+    for _, t in ipairs(AuctionHouseFrame.Tabs) do PanelTemplates_DeselectTab(t) end
+    local t = self.ids[id]
+    PanelTemplates_SelectTab(t)
+    AuctionHouseFrame:SetTitle(t.tabHeader)
+    t.frameRef:Show()
+  end
+  _G.LibStub = function(name, silent)
+    if name == "LibAHTab-1-0" then return lib end
+    if not silent then error("no library " .. name) end
+  end
+  return lib
+end
+
+-- A sizing drag ends at (w, h): clamped to the resize bounds, as the game does.
+function M.DragSizeTo(frame, w, h)
+  assert(frame.sizingFrom, "not sizing")
+  local b = frame.bounds or { 0, 0, math.huge, math.huge }
+  frame:SetSize(math.max(b[1], math.min(b[3], w)), math.max(b[2], math.min(b[4], h)))
+end
+
+-- Installs the game frames: always-there ones at once, the others with their addon.
+-- opts.eventUtil = false: a client without EventUtil.ContinueOnAddOnLoaded.
+function M.InstallGame(opts)
+  opts = opts or {}
+  M.InstallPanelTemplates()
+  _G.hooksecurefunc = Hook
+  _G.InCombatLockdown = function() return M.combat or false end
+  _G.C_AddOns = { IsAddOnLoaded = function(name) return M.loaded[name] or false end }
+  if opts.eventUtil ~= false then
+    _G.EventUtil = {
+      ContinueOnAddOnLoaded = function(name, fn)
+        if M.loaded[name] then fn() return end
+        continueOn[name] = continueOn[name] or {}
+        table.insert(continueOn[name], fn)
+      end,
+    }
+  end
+  M.addonFrames.Blizzard_AuctionHouseUI = MakeAuctionHouse
+  MakeCharacterFrame()
 end
 
 return M

@@ -3,11 +3,13 @@
 import type { Layout } from "./types.js";
 import { prop } from "./catalog.js";
 import { computeRects } from "./rects.js";
+import { selectedGameTab } from "./gameInfo.js";
 
 /**
  * The widgets drawn, in drawing order (later ones on top): the tree from
  * `from` (default the root) without editorHidden widgets and without the
- * pages of a Tabs widget other than its selected one.
+ * pages of a Tabs widget other than its selected one, and without the
+ * panels of GameTabs not drawn as chosen.
  */
 export function drawnWidgets(layout: Layout, from?: string): string[] {
   const out: string[] = [];
@@ -24,6 +26,8 @@ export function drawnWidgets(layout: Layout, from?: string): string[] {
       const shown = pages[sel - 1];
       children = children.filter((c) => !pages.includes(c) || c === shown);
     }
+    // a GameTab's panel shows only while it's the tab drawn as chosen
+    if (w.type === "GameTab" && w.parent && selectedGameTab(layout, w.parent) !== id) children = [];
     for (const c of children) walk(c);
   };
   walk(from ?? layout.root);

@@ -11,7 +11,7 @@
 
 import type { Anchor, Layout, Op, ScriptBinding, ScriptName, Widget } from "./types.js";
 import { CATALOG, isRegion } from "./catalog.js";
-import { POINTS, clone, isIdentifier, isUnder, screenOf, subtree } from "./model.js";
+import { POINTS, clone, isIdentifier, isUnder, placeParent, screenOf, subtree } from "./model.js";
 import { computeRects, pointOf } from "./rects.js";
 
 export class OpError extends Error {}
@@ -36,6 +36,7 @@ function checkAnchors(layout: Layout, id: string, anchors: unknown) {
     if (a.x !== undefined && typeof a.x !== "number") fail(`Anchor x of "${id}" must be a number.`);
     if (a.y !== undefined && typeof a.y !== "number") fail(`Anchor y of "${id}" must be a number.`);
     if (a.relativeTo === id) fail(`"${id}" can't be anchored to itself.`);
+    if (a.region !== undefined && typeof a.region !== "string") fail(`Anchor region of "${id}" must be a region's name (a text).`);
   }
 }
 
@@ -65,7 +66,8 @@ function unhook(layout: Layout, going: Set<string>): Op[] {
     if (!w.anchors.some((a) => a.relativeTo && going.has(a.relativeTo))) continue;
     rects ??= computeRects(layout);
     const old = clone(w.anchors);
-    const pr = w.parent ? rects[w.parent] : { x: 0, y: 0, ...screenOf(layout) };
+    const pp = placeParent(layout, w);
+    const pr = pp ? rects[pp] : { x: 0, y: 0, ...screenOf(layout) };
     const me = rects[w.id];
     w.anchors = w.anchors.map((a) => {
       if (!(a.relativeTo && going.has(a.relativeTo))) return a;

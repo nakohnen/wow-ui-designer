@@ -1,0 +1,83 @@
+{
+  "description": "The templates the designer's generated Lua and its look-alike use: their sizes, regions and children. AuctionHouseFrameDisplayModeTabTemplate needs Blizzard_AuctionHouseUI loaded (ask frame AuctionHouseFrame with its addon first).",
+  "questions": [
+    {
+      "type": "template",
+      "template": "BasicFrameTemplateWithInset",
+      "frameType": "Frame",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "UIPanelButtonTemplate",
+      "frameType": "Button",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "UICheckButtonTemplate",
+      "frameType": "CheckButton",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "InputBoxTemplate",
+      "frameType": "EditBox",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "PanelTopTabButtonTemplate",
+      "frameType": "Button",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "PanelTabButtonTemplate",
+      "frameType": "Button",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "AuctionHouseFrameDisplayModeTabTemplate",
+      "frameType": "Button",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "UIPanelScrollFrameTemplate",
+      "frameType": "ScrollFrame",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "BackdropTemplate",
+      "frameType": "Frame",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "ButtonFrameTemplate",
+      "frameType": "Frame",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "UIPanelCloseButton",
+      "frameType": "Button",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "PortraitFrameTemplate",
+      "frameType": "Frame",
+      "depth": 2
+    },
+    {
+      "type": "template",
+      "template": "InsetFrameTemplate",
+      "frameType": "Frame",
+      "depth": 2
+    }
+  ]
+}

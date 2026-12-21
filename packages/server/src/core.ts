@@ -9,6 +9,8 @@ export {
   renderSVG,
   generateLua,
   newId,
+  GAME_FRAMES,
+  GAME_FRAME_NAMES,
 } from "@wow-ui-designer/core";
 export type {
   Layout,
@@ -22,6 +24,7 @@ export type {
   RenderOptions,
   GeneratedLua,
   WidgetSpec,
+  GameFrameSpec,
 } from "@wow-ui-designer/core";
 
 // The PNG renderer pulls in a native module, so it's loaded only when a

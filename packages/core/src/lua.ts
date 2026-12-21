@@ -11,7 +11,11 @@
 // lacks are appended at its end, nothing else changes.
 
 import type { Anchor, GeneratedLua, Layout, ScriptName, Widget } from "./types.js";
-import { TEMPLATES, TAB_ROW_HEIGHT, prop } from "./catalog.js";
+import { TEMPLATES, GRIP_INSET, isTextLike, prop, tabRowHeight, tableColumns } from "./catalog.js";
+import { parseItemSample } from "./money.js";
+import { tableHeaderHeight, tableRowHeight } from "./table.js";
+import { gameFrameOf, gameInfo } from "./gameInfo.js";
+import { gameTabRects } from "./gameFrames.js";
 import { HELPERS, HELPER_NEEDS, HELPER_ORDER, type HelperName } from "./luaHelpers.js";
 import { treeOrder } from "./model.js";
 import { computeRectsDetailed, effectiveAnchors } from "./rects.js";
@@ -81,11 +85,15 @@ const SCRIPT_ARGS: Record<ScriptName, string[]> = {
   OnTabSelected: ["index", "page"],
   OnRowClick: ["row", "data", "index", "button"],
   OnRowUpdate: ["row", "data", "index"],
+  OnRowEnter: ["row", "data", "index"],
+  OnSortChanged: ["column", "descending"],
   OnSelect: ["value", "text"],
+  OnResized: ["width", "height"],
+  OnAttached: [],
 };
 
 /** The scripts the generated helpers call, not the game. */
-const HELPER_SCRIPTS: ScriptName[] = ["OnTabSelected", "OnRowClick", "OnRowUpdate", "OnSelect"];
+const HELPER_SCRIPTS: ScriptName[] = ["OnTabSelected", "OnRowClick", "OnRowUpdate", "OnRowEnter", "OnSortChanged", "OnSelect", "OnResized", "OnAttached"];
 
 export function handlersTableName(layout: Layout): string {
   return layout.handlers || `${layout.name}Handlers`;
@@ -93,7 +101,8 @@ export function handlersTableName(layout: Layout): string {
 
 export interface HandlerUse {
   name: string;
-  uses: { widget: string; script: ScriptName; note?: string }[];
+  /** script "builder": a Custom widget's builder, called (frame, f). */
+  uses: { widget: string; script: ScriptName | "builder"; note?: string }[];
 }
 
 /** Every bound handler, in tree order, each with where it's used. */
@@ -101,11 +110,18 @@ export function boundHandlers(layout: Layout): HandlerUse[] {
   const byName = new Map<string, HandlerUse>();
   for (const id of treeOrder(layout)) {
     const w = layout.widgets[id];
+    const add = (name: string, script: ScriptName | "builder", note?: string) => {
+      let h = byName.get(name);
+      if (!h) byName.set(name, (h = { name, uses: [] }));
+      h.uses.push({ widget: id, script, note });
+    };
+    if (w.type === "Custom") {
+      const b = String(prop(w, "builder") ?? "");
+      if (b) add(b, "builder", "Draws into the frame (f: the layout's frames by id).");
+    }
     for (const [script, b] of Object.entries(w.scripts ?? {})) {
       if (!b?.handler) continue;
-      let h = byName.get(b.handler);
-      if (!h) byName.set(b.handler, (h = { name: b.handler, uses: [] }));
-      h.uses.push({ widget: id, script: script as ScriptName, note: b.note });
+      add(b.handler, script as ScriptName, b.note);
     }
   }
   return [...byName.values()];
@@ -121,7 +137,8 @@ function stub(h: HandlerUse): string {
   const lines: string[] = [];
   lines.push(`-- ${h.uses.map((u) => `${u.widget} ${u.script}`).join(", ")}`);
   for (const u of h.uses) if (u.note) lines.push(...comment("", u.note));
-  const args = ["self", ...SCRIPT_ARGS[h.uses[0].script]];
+  const first = h.uses[0].script;
+  const args = first === "builder" ? ["frame", "f"] : ["self", ...SCRIPT_ARGS[first]];
   lines.push(`function H.${h.name}(${args.join(", ")})`);
   lines.push("end");
   return lines.join("\n");
@@ -152,10 +169,16 @@ function handlersFile(layout: Layout, existing: string | undefined): string {
 const FRAME_TYPE: Record<string, string> = {
   Window: "Frame", Frame: "Frame", Button: "Button", CheckButton: "CheckButton", EditBox: "EditBox",
   ScrollList: "Frame", Slider: "Slider", StatusBar: "StatusBar", Tabs: "Frame", Dropdown: "Button",
+  ResizeGrip: "Button", Table: "Frame", Custom: "Frame",
 };
 
-/** The Lua expression of the frame a widget's anchors place (a multi-line EditBox is placed by its panel). */
-function placed(w: Widget): string {
+/**
+ * The Lua expression of the frame a widget's anchors place (a multi-line
+ * EditBox is placed by its panel). As a parent: a GameTab's children go on
+ * its panel.
+ */
+function placed(w: Widget, asParent = false): string {
+  if (asParent && w.type === "GameTab") return `f.${w.id}.panel`;
   return w.type === "EditBox" && prop<boolean>(w, "multiLine") ? `f.${w.id}.box` : `f.${w.id}`;
 }
 
@@ -185,14 +208,40 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
     for (const n of HELPER_NEEDS[h] ?? []) use(n);
   };
   const I = "  ";
-  const body: string[] = [];
-  const later: string[] = []; // points on frames made after the frame they place
-  const start: string[] = []; // start states, once every frame exists
 
-  const ref = (w: Widget, target: string | undefined): string => {
+  // Own frames are built in Create; the additions to each game frame once
+  // that frame exists (a group per GameFrame, "" for the own frames).
+  interface Group { body: string[]; later: string[]; start: string[]; regions: Map<string, string>; last: string[] }
+  const groups = new Map<string, Group>();
+  const group = (g: string): Group => {
+    let x = groups.get(g);
+    if (!x) groups.set(g, (x = { body: [], later: [], start: [], regions: new Map(), last: [] }));
+    return x;
+  };
+  group("");
+  const groupOf = (id: string | null): string => (id ? (gameFrameOf(layout, id) ?? "") : "");
+
+  /** The Lua local for a region of a game frame (made at the start of its group). */
+  const regionVar = (gf: string, region: string): string => {
+    const g = group(gf);
+    const v = `region_${gf}_${region}`;
+    if (!g.regions.has(region)) g.regions.set(region, v);
+    return v;
+  };
+
+  const ref = (w: Widget, a: Anchor): string => {
+    const target = a.relativeTo;
     if (target === "UIParent") return "UIParent";
-    if (target === undefined || target === "$parent" || target === "") return w.parent ? placed(layout.widgets[w.parent]) : "parent";
-    return placed(layout.widgets[target]);
+    let tid: string | null;
+    if (target === undefined || target === "$parent" || target === "") {
+      if (!w.parent) return "parent";
+      const p = layout.widgets[w.parent];
+      if (p.type === "GameTab") return placed(p, true);
+      tid = w.parent;
+    } else tid = target;
+    const t = layout.widgets[tid];
+    if (a.region && t.type === "GameFrame") return regionVar(t.id, a.region);
+    return placed(t);
   };
   const targetId = (w: Widget, a: Anchor): string | null => {
     if (a.relativeTo === "UIParent") return null;
@@ -202,24 +251,41 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
 
   for (const id of order) {
     const w = layout.widgets[id];
+    const g = groupOf(id);
+    const grp = group(g);
     const v = `f.${id}`;
-    const pv = w.parent ? placed(layout.widgets[w.parent]) : "parent";
-    const g = globalNameOf(layout, w);
-    const gs = g ? luaString(g) : "nil";
+    const parentW = w.parent ? layout.widgets[w.parent] : undefined;
+    const pv = parentW ? placed(parentW, true) : "parent";
+    const gn = globalNameOf(layout, w);
+    const gs = gn ? luaString(gn) : "nil";
     const out: string[] = [];
     const hooked = new Set<ScriptName>(); // scripts the built-in behaviour already set
     const multi = w.type === "EditBox" && prop<boolean>(w, "multiLine") === true;
-    const templated = !!TEMPLATES[w.type] && !multi;
+    // a template's (or the game's) scripts stay: those are hooked, not set
+    const templated = (!!TEMPLATES[w.type] && !multi) || w.type === "GameFrame" || w.type === "GameTab";
 
     const what: string[] = [w.type];
-    if (w.type === "Tabs") {
+    if (w.type === "Tabs" || w.type === "GameTab") {
       const pages = w.children.filter((c) => layout.widgets[c]?.type === "Frame");
       if (pages.length) what.push(`pages: ${pages.join(", ")}`);
     }
+    if (w.type === "GameFrame") what.push(`the game's ${gameInfo(w).name}, not created here`);
     out.push(`${I}-- ${id} (${what.join("; ")})`);
 
     // made
-    if (w.type === "Text") {
+    if (w.type === "GameFrame") {
+      out.push(`${I}${v} = game`);
+      if (w.children.some((c) => layout.widgets[c]?.type === "GameTab") && gameInfo(w).tabSystem === "panelTemplates")
+        out.push(`${I}local gameParts = { game:GetChildren() } -- the game's own parts, before the additions`);
+    } else if (w.type === "GameTab") {
+      const info = gameInfo(parentW!);
+      const template = info.spec?.tabTemplate ?? (info.tabSystem === "displayMode" ? "AuctionHouseFrameDisplayModeTabTemplate" : "PanelTabButtonTemplate");
+      const hn = w.scripts.OnTabSelected?.handler;
+      use("AddGameTab");
+      out.push(
+        `${I}${v} = AddGameTab(${placed(parentW!)}, ${luaString(info.tabSystem)}, ${luaString(`${name}.${id}`)}, ${luaString(String(prop(w, "text") ?? ""))}, ${luaString(String(prop(w, "title") ?? ""))}, ${luaString(template)}, ${luaNumber(info.spec?.tabGap ?? 3)}, ${info.tabSystem === "panelTemplates" ? "gameParts" : "nil"}, h, ${hn ? luaString(hn) : "nil"})`,
+      );
+    } else if (isTextLike(w.type)) {
       out.push(`${I}${v} = ${pv}:CreateFontString(${gs}, ${luaString(prop(w, "layer"))}, ${luaString(prop(w, "font"))})`);
     } else if (w.type === "Texture") {
       out.push(`${I}${v} = ${pv}:CreateTexture(${gs}, ${luaString(prop(w, "layer"))})`);
@@ -227,45 +293,64 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
       use("MakeTextArea");
       out.push(`${I}${v} = MakeTextArea(${pv}, ${gs})`);
     } else {
-      const template = TEMPLATES[w.type] ?? (w.type === "Frame" && prop(w, "backdrop") === "tooltip" ? "BackdropTemplate" : undefined);
+      const template = TEMPLATES[w.type] ?? ((w.type === "Frame" || w.type === "Custom") && prop(w, "backdrop") === "tooltip" ? "BackdropTemplate" : undefined);
       out.push(`${I}${v} = CreateFrame(${luaString(FRAME_TYPE[w.type])}, ${gs}, ${pv}${template ? ", " + luaString(template) : ""})`);
     }
     made.add(id);
     const pl = placed(w);
+    const placedHere = w.type !== "GameFrame" && w.type !== "GameTab"; // the game places those (the tab: its row)
 
     // size: the sides the anchors don't set
     const st = stretched[id] ?? { x: false, y: false };
     const r = rects[id];
-    const isPage = w.anchors.length === 0 && !!w.parent && layout.widgets[w.parent].type === "Tabs" && w.type === "Frame";
-    if (!isPage) {
-      const sw = st.x ? undefined : w.type === "Text" ? w.size?.w : r.w;
-      const sh = st.y ? undefined : w.type === "Text" ? w.size?.h : r.h;
+    const anchors = effectiveAnchors(w.anchors);
+    const isPage = anchors.length === 0 && !!parentW && (parentW.type === "Tabs" || parentW.type === "GameTab") && w.type === "Frame";
+    if (placedHere && !isPage) {
+      const sw = st.x ? undefined : isTextLike(w.type) ? w.size?.w : r.w;
+      const sh = st.y ? undefined : isTextLike(w.type) ? w.size?.h : r.h;
       if (sw !== undefined && sh !== undefined) out.push(`${I}${pl}:SetSize(${luaNumber(sw)}, ${luaNumber(sh)})`);
       else if (sw !== undefined) out.push(`${I}${pl}:SetWidth(${luaNumber(sw)})`);
       else if (sh !== undefined) out.push(`${I}${pl}:SetHeight(${luaNumber(sh)})`);
     }
 
     // points
-    const anchors = effectiveAnchors(w.anchors);
-    if (isPage) {
-      out.push(`${I}${pl}:SetPoint("TOPLEFT", ${pv}, "TOPLEFT", 0, -${TAB_ROW_HEIGHT}) -- a page fills the area under the tabs`);
+    if (!placedHere) {
+      // (none)
+    } else if (isPage && parentW!.type === "Tabs") {
+      out.push(`${I}${pl}:SetPoint("TOPLEFT", ${pv}, "TOPLEFT", 0, -${luaNumber(tabRowHeight(parentW!))}) -- a page fills the area under the tabs`);
       out.push(`${I}${pl}:SetPoint("BOTTOMRIGHT", ${pv}, "BOTTOMRIGHT", 0, 0)`);
+    } else if (isPage) {
+      // a GameTab's page fills the game frame's content region (its panel covers the frame)
+      const reg = gameInfo(layout.widgets[parentW!.parent!]).spec?.regions.find((x) => x.name === "content");
+      if (reg && reg.anchors.length) {
+        reg.anchors.forEach((a, i) =>
+          out.push(`${I}${pl}:SetPoint(${luaString(a.point)}, ${pv}, ${luaString(a.relativePoint ?? a.point)}, ${luaNumber(a.x ?? 0)}, ${luaNumber(a.y ?? 0)})${i === 0 ? " -- the game frame's content region" : ""}`),
+        );
+        if (reg.size?.w !== undefined) out.push(`${I}${pl}:SetWidth(${luaNumber(reg.size.w)})`);
+        if (reg.size?.h !== undefined) out.push(`${I}${pl}:SetHeight(${luaNumber(reg.size.h)})`);
+      } else out.push(`${I}${pl}:SetAllPoints(${pv})`);
+    } else if (anchors.length === 0 && w.type === "ResizeGrip") {
+      out.push(`${I}${pl}:SetPoint("BOTTOMRIGHT", ${pv}, "BOTTOMRIGHT", ${-GRIP_INSET}, ${GRIP_INSET})`);
     } else if (anchors.length === 0) {
       out.push(`${I}${pl}:SetPoint("CENTER", ${pv}, "CENTER", 0, 0)`);
     } else {
       for (const a of anchors) {
-        const line = `${pl}:SetPoint(${luaString(a.point)}, ${ref(w, a.relativeTo)}, ${luaString(a.relativePoint ?? a.point)}, ${luaNumber(a.x ?? 0)}, ${luaNumber(a.y ?? 0)})`;
+        const line = `${pl}:SetPoint(${luaString(a.point)}, ${ref(w, a)}, ${luaString(a.relativePoint ?? a.point)}, ${luaNumber(a.x ?? 0)}, ${luaNumber(a.y ?? 0)})`;
         const t = targetId(w, a);
-        if (t && !made.has(t)) later.push(`${I}${line}`);
+        const tg = groupOf(t);
+        if (tg !== g && t !== null) group(tg).later.push(`${I}${line}`); // an own frame on a game frame's part: once that exists
+        else if (t && !made.has(t)) grp.later.push(`${I}${line}`);
         else out.push(`${I}${line}`);
       }
     }
 
     // properties and built-in behaviour
-    const strata = prop<string>(w, "strata");
-    if (strata) out.push(`${I}${pl}:SetFrameStrata(${luaString(strata)})`);
-    const alpha = Number(prop(w, "alpha"));
-    if (Number.isFinite(alpha) && alpha !== 1) out.push(`${I}${pl}:SetAlpha(${luaNumber(alpha)})`);
+    if (placedHere) {
+      const strata = prop<string>(w, "strata");
+      if (strata) out.push(`${I}${pl}:SetFrameStrata(${luaString(strata)})`);
+      const alpha = Number(prop(w, "alpha"));
+      if (Number.isFinite(alpha) && alpha !== 1) out.push(`${I}${pl}:SetAlpha(${luaNumber(alpha)})`);
+    }
 
     switch (w.type) {
       case "Window": {
@@ -285,12 +370,13 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
           const num = (k: string) => luaNumber(Number(prop(w, k)) || 0);
           out.push(`${I}MakeResizable(${v}, ${num("minW")}, ${num("minH")}, ${num("maxW")}, ${num("maxH")})`);
         }
-        if (prop<boolean>(w, "escapeCloses") !== false && g) {
+        if (prop<boolean>(w, "escapeCloses") !== false && gn) {
           use("CloseOnEscape");
-          out.push(`${I}CloseOnEscape(${luaString(g)})`);
+          out.push(`${I}CloseOnEscape(${luaString(gn)})`);
         }
         break;
       }
+      case "Custom":
       case "Frame": {
         const bd = prop<string>(w, "backdrop");
         if (bd === "dark") {
@@ -311,6 +397,14 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
           out.push(`${I}end`);
         }
         if (prop<boolean>(w, "mouse")) out.push(`${I}${v}:EnableMouse(true)`);
+        if (w.type === "Custom") {
+          const b = String(prop(w, "builder") ?? "");
+          if (b) {
+            use("Call");
+            grp.last.push(`${I}Call(h, ${luaString(b)}, ${v}, f) -- ${id}: the addon draws into it`);
+          }
+          break;
+        }
         if (prop<boolean>(w, "movable")) {
           use("MakeDraggable");
           out.push(`${I}MakeDraggable(${v})`);
@@ -372,15 +466,53 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
       }
       case "ScrollList": {
         use("MakeScrollList");
+        const itemRows = prop<string>(w, "rowStyle") === "item";
         const rh = Number(prop(w, "rowHeight")) || 18;
         const flag = (k: string) => (prop<boolean>(w, k) !== false ? "true" : "false");
         const hn = (s: ScriptName) => (w.scripts[s]?.handler ? luaString(w.scripts[s]!.handler) : "nil");
         out.push(
-          `${I}MakeScrollList(${v}, ${luaNumber(rh)}, ${luaString(prop(w, "font"))}, { stripes = ${flag("stripes")}, selectable = ${flag("selectable")}, backdrop = ${flag("backdrop")} }, h, ${hn("OnRowUpdate")}, ${hn("OnRowClick")})`,
+          `${I}MakeScrollList(${v}, ${luaNumber(rh)}, ${luaString(prop(w, "font"))}, { stripes = ${flag("stripes")}, selectable = ${flag("selectable")}, backdrop = ${flag("backdrop")}${itemRows ? ", items = true" : ""} }, h, ${hn("OnRowUpdate")}, ${hn("OnRowClick")})`,
         );
         hooked.add("OnSizeChanged");
         const items = (prop<string[]>(w, "items") ?? []).map(String);
-        if (items.length) start.push(`${I}${v}:SetData({ ${items.map(luaString).join(", ")} })`);
+        if (items.length && itemRows) {
+          const lit = items.map((s) => {
+            const it = parseItemSample(s);
+            const val = it.value.trim() !== "" && /^-?\d+(\.\d+)?$/.test(it.value.trim()) ? luaNumber(Number(it.value)) : luaString(it.value);
+            return `{ name = ${luaString(it.name)}, quality = ${luaNumber(it.quality)}, value = ${val}${it.icon ? `, icon = ${luaString(it.icon)}` : ""} }`;
+          });
+          grp.start.push(`${I}${v}:SetData({ ${lit.join(", ")} })`);
+        } else if (items.length) grp.start.push(`${I}${v}:SetData({ ${items.map(luaString).join(", ")} })`);
+        break;
+      }
+      case "Table": {
+        use("MakeTable");
+        const flag = (k: string) => (prop<boolean>(w, k) !== false ? "true" : "false");
+        const hn = (s: ScriptName) => (w.scripts[s]?.handler ? luaString(w.scripts[s]!.handler) : "nil");
+        const cols = tableColumns(w).map(
+          (c) =>
+            `${I}${I}{ key = ${luaString(c.key)}, title = ${luaString(c.title)}, width = ${luaNumber(c.width)}, justify = ${luaString(c.justify)}, kind = ${luaString(c.kind)}, sortable = ${c.sortable} },`,
+        );
+        const sortKey = String(prop(w, "sortColumn") ?? "");
+        out.push(`${I}MakeTable(${v}, {`);
+        out.push(...cols);
+        out.push(
+          `${I}}, { rowHeight = ${luaNumber(tableRowHeight(w))}, headerHeight = ${luaNumber(tableHeaderHeight(w))}, font = ${luaString(prop(w, "font"))}, headerFont = ${luaString(prop(w, "headerFont"))}, ` +
+            `stripes = ${flag("stripes")}, selectable = ${flag("selectable")}, backdrop = ${flag("backdrop")}, sortable = ${flag("sortable")}, sortsItself = ${flag("sortsItself")}, ` +
+            `emptyText = ${luaString(String(prop(w, "emptyText") ?? ""))}${sortKey ? `, sortKey = ${luaString(sortKey)}, sortDown = ${prop<boolean>(w, "sortDescending") === true}` : ""} }, ` +
+            `h, { update = ${hn("OnRowUpdate")}, click = ${hn("OnRowClick")}, enter = ${hn("OnRowEnter")}, sort = ${hn("OnSortChanged")} })`,
+        );
+        hooked.add("OnSizeChanged");
+        hooked.add("OnMouseWheel");
+        break;
+      }
+      case "Money": {
+        use("FormatMoney");
+        const icons = prop<string>(w, "coins") === "icons";
+        const short = prop<boolean>(w, "short") === true;
+        out.push(`${I}${v}:SetJustifyH(${luaString(prop(w, "justifyH"))})`);
+        out.push(`${I}function ${v}:SetMoney(copper) self.copper = copper; self:SetText(FormatMoney(copper, ${icons}, ${short})) end`);
+        out.push(`${I}${v}:SetMoney(${luaNumber(Number(prop(w, "money")) || 0)})`);
         break;
       }
       case "Slider": {
@@ -404,10 +536,10 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
         use("MakeTabs");
         const titles = (prop<string[]>(w, "tabs") ?? []).map(String);
         const hn = w.scripts.OnTabSelected?.handler;
-        out.push(`${I}MakeTabs(${v}, { ${titles.map(luaString).join(", ")} }, h, ${hn ? luaString(hn) : "nil"})`);
+        out.push(`${I}MakeTabs(${v}, { ${titles.map(luaString).join(", ")} }, ${luaNumber(tabRowHeight(w))}, h, ${hn ? luaString(hn) : "nil"})`);
         const pages = w.children.filter((c) => layout.widgets[c]?.type === "Frame");
-        start.push(`${I}${v}.pages = { ${pages.map((p) => `f.${p}`).join(", ")} }`);
-        start.push(`${I}${v}:Select(${luaNumber(Number(prop(w, "selected")) || 1)})`);
+        grp.start.push(`${I}${v}.pages = { ${pages.map((p) => `f.${p}`).join(", ")} }`);
+        grp.start.push(`${I}${v}:Select(${luaNumber(Number(prop(w, "selected")) || 1)})`);
         break;
       }
       case "Dropdown": {
@@ -421,6 +553,36 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
         hooked.add("OnHide");
         break;
       }
+      case "ResizeGrip": {
+        use("MakeGrip");
+        const num = (k: string) => luaNumber(Number(prop(w, k)) || 0);
+        const target = parentW ? placed(parentW) : "parent";
+        const game = parentW?.type === "GameFrame";
+        let store = "nil";
+        if (prop<boolean>(w, "remember")) {
+          const sv = String(prop(w, "savedVariable") ?? "");
+          if (sv) {
+            // the addon's SavedVariables table, looked up each time (the game sets it when the addon loads)
+            store = `function() if type(_G[${luaString(sv)}]) ~= "table" then _G[${luaString(sv)}] = {} end return _G[${luaString(sv)}] end`;
+          } else {
+            out.push(`${I}local kept_${id} = {} -- the size, for this session`);
+            store = `function() return kept_${id} end`;
+          }
+        }
+        const hn = w.scripts.OnResized?.handler;
+        out.push(
+          `${I}MakeGrip(${v}, ${target}, ${num("minW")}, ${num("minH")}, ${num("maxW")}, ${num("maxH")}, ${game}, ${store}, ${luaString(`${name}.${id}`)}, h, ${hn ? luaString(hn) : "nil"})`,
+        );
+        break;
+      }
+      case "GameFrame": {
+        const hn = w.scripts.OnAttached?.handler;
+        if (hn) {
+          use("Call");
+          grp.last.push(`${I}Call(h, ${luaString(hn)}, ${v}) -- everything on it is made`);
+        }
+        break;
+      }
     }
 
     const tip = prop<string>(w, "tooltip");
@@ -431,7 +593,7 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
       hooked.add("OnLeave");
     }
 
-    // scripts, forwarded to the handlers (HookScript keeps a template's or the built-in script)
+    // scripts, forwarded to the handlers (HookScript keeps a template's, the game's or the built-in script)
     for (const [script, b] of Object.entries(w.scripts ?? {}) as [ScriptName, { handler: string }][]) {
       if (!b?.handler || HELPER_SCRIPTS.includes(script)) continue;
       use("Call");
@@ -439,8 +601,37 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
       out.push(`${I}${v}:${how}(${luaString(script)}, function(self, ...) Call(h, ${luaString(b.handler)}, self, ...) end)`);
     }
 
-    if (prop<boolean>(w, "hidden")) out.push(`${I}${pl}:Hide()`);
-    body.push(out.join("\n"));
+    if (placedHere && prop<boolean>(w, "hidden")) out.push(`${I}${pl}:Hide()`);
+    if (w.type === "GameTab" && prop<boolean>(w, "hidden")) out.push(`${I}${v}:Hide()`);
+    grp.body.push(out.join("\n"));
+  }
+
+  // the regions of game frames that widgets anchor to
+  for (const [gf, grp] of groups) {
+    if (!gf || !grp.regions.size) continue;
+    use("MakeRegion");
+    const gw = layout.widgets[gf];
+    const info = gameInfo(gw);
+    const lines: string[] = [];
+    for (const [region, v] of grp.regions) {
+      const reg = info.spec?.regions.find((x) => x.name === region)!;
+      const place: string[] = [];
+      if (reg.anchors.length) {
+        for (const a of reg.anchors)
+          place.push(`r:SetPoint(${luaString(a.point)}, f.${gf}, ${luaString(a.relativePoint ?? a.point)}, ${luaNumber(a.x ?? 0)}, ${luaNumber(a.y ?? 0)})`);
+        if (reg.size?.w !== undefined && reg.size?.h !== undefined) place.push(`r:SetSize(${luaNumber(reg.size.w)}, ${luaNumber(reg.size.h)})`);
+        else if (reg.size?.w !== undefined) place.push(`r:SetWidth(${luaNumber(reg.size.w)})`);
+        else if (reg.size?.h !== undefined) place.push(`r:SetHeight(${luaNumber(reg.size.h)})`);
+      } else {
+        // where the designer draws it (the last tab), from the frame's bottom left
+        const fr = rects[gf];
+        const rr = gameTabRects(info.spec, fr).pop()?.rect ?? { x: fr.x, y: fr.y + fr.h, w: 0, h: 0 };
+        place.push(`r:SetPoint("TOPLEFT", f.${gf}, "BOTTOMLEFT", ${luaNumber(rr.x - fr.x)}, ${luaNumber(fr.y + fr.h - rr.y)})`);
+        place.push(`r:SetSize(${luaNumber(rr.w)}, ${luaNumber(rr.h)})`);
+      }
+      lines.push(`${I}local ${v} = MakeRegion(f.${gf}, ${reg.key ? luaString(reg.key) : "nil"}, function(r) ${place.join("; ")} end) -- ${region}`);
+    }
+    grp.body.splice(1, 0, lines.join("\n")); // after f.<game frame> = game
   }
 
   // the file
@@ -451,30 +642,56 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
   lines.push(`ns.Layouts = ns.Layouts or {}`);
   lines.push(`ns.Layouts.${name} = {}`);
   lines.push("");
+  const gameGroups = [...groups.keys()].filter((g) => g !== "");
+  if (gameGroups.length) use("WhenFrameExists");
   for (const hname of HELPER_ORDER) {
     if (!used.has(hname)) continue;
     lines.push(HELPERS[hname]);
     lines.push("");
   }
-  lines.push(`-- Builds the window; returns a table of its frames by id. h: the handlers`);
+  const own = group("");
+  const rootIsGame = layout.widgets[layout.root].type === "GameFrame";
+  if (rootIsGame) {
+    const info = gameInfo(layout.widgets[layout.root]);
+    lines.push(`-- Adds to the game's ${info.name} (once it exists${info.addon ? `: ${info.addon} loads it` : ""});`);
+    lines.push(`-- returns a table of the frames by id, filled in then. h: the handlers`);
+  } else {
+    lines.push(`-- Builds the window; returns a table of its frames by id. h: the handlers`);
+  }
   lines.push(`-- table (default ns.${table}).`);
   lines.push(`function ns.Layouts.${name}.Create(parent, h)`);
   lines.push(`${I}parent = parent or UIParent`);
   lines.push(`${I}h = h or ns.${table} or {}`);
   lines.push(`${I}local f = {}`);
-  for (const b of body) {
+  const emit = (grp: Group, indent: string) => {
+    const add = (s: string) => lines.push(s.split("\n").map((l) => (l ? indent + l : l)).join("\n"));
+    for (const b of grp.body) {
+      lines.push("");
+      add(b);
+    }
+    if (grp.later.length) {
+      lines.push("");
+      add(`${I}-- points on frames made after the frames they place`);
+      for (const l of grp.later) add(l);
+    }
+    if (grp.start.length) {
+      lines.push("");
+      add(`${I}-- start states`);
+      for (const l of grp.start) add(l);
+    }
+    if (grp.last.length) {
+      lines.push("");
+      for (const l of grp.last) add(l);
+    }
+  };
+  emit(own, "");
+  for (const gf of gameGroups) {
+    const info = gameInfo(layout.widgets[gf]);
     lines.push("");
-    lines.push(b);
-  }
-  if (later.length) {
-    lines.push("");
-    lines.push(`${I}-- points on frames made after the frames they place`);
-    lines.push(...later);
-  }
-  if (start.length) {
-    lines.push("");
-    lines.push(`${I}-- start states`);
-    lines.push(...start);
+    lines.push(`${I}-- the additions to ${info.name}, built once it exists`);
+    lines.push(`${I}WhenFrameExists(${luaString(info.name)}, ${info.addon ? luaString(info.addon) : "nil"}, function(game)`);
+    emit(group(gf), I);
+    lines.push(`${I}end)`);
   }
   lines.push("");
   lines.push(`${I}return f`);

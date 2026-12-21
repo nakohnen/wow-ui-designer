@@ -145,6 +145,81 @@ export function StringListField(props: { value: string[]; onCommit: (v: string[]
   );
 }
 
+/** A Table's column, as stored in its columns prop. */
+export interface ColumnValue {
+  key: string;
+  title?: string;
+  width?: number;
+  justify?: string;
+  kind?: string;
+  sortable?: boolean;
+  sample?: string[];
+}
+
+/**
+ * A Table's columns: per column its key, title, width (empty: shares the
+ * rest), justify, kind and whether its heading sorts; add, move, remove.
+ * Each change commits the whole list (one undo step). Samples are kept as
+ * they are (set them over MCP or in the JSON).
+ */
+export function ColumnsField(props: { value: ColumnValue[]; onCommit: (v: ColumnValue[]) => void; label: string; kinds: string[]; justify: string[] }) {
+  const cols = props.value;
+  const commit = (next: ColumnValue[]) => {
+    if (JSON.stringify(next) !== JSON.stringify(cols)) props.onCommit(next);
+  };
+  const change = (i: number, patch: Partial<ColumnValue>) => {
+    const next = cols.map((c, j) => {
+      if (j !== i) return c;
+      const n: ColumnValue = { ...c, ...patch };
+      for (const k of Object.keys(patch) as (keyof ColumnValue)[]) if (patch[k] === undefined) delete n[k];
+      return n;
+    });
+    commit(next);
+  };
+  const free = () => {
+    let n = cols.length + 1;
+    while (cols.some((c) => c.key === `col${n}`)) n++;
+    return `col${n}`;
+  };
+  const ident = /^[A-Za-z_][A-Za-z0-9_]*$/;
+  return (
+    <div className="columns-field" aria-label={props.label} role="group">
+      {cols.map((c, i) => (
+        <div key={i} className="column-row" data-testid={`column-${i + 1}`}>
+          <div className="column-line">
+            <TextField label={`column ${i + 1} key`} value={c.key} placeholder="key" validate={(v) => ident.test(v) && !cols.some((o, j) => j !== i && o.key === v)} onCommit={(v) => change(i, { key: v })} />
+            <TextField label={`column ${i + 1} title`} value={c.title ?? ""} placeholder="title" onCommit={(v) => change(i, { title: v })} />
+          </div>
+          <div className="column-line">
+            <NumberField label={`column ${i + 1} width`} value={c.width || undefined} optional placeholder="fill" onCommit={(n) => change(i, { width: n === null || n <= 0 ? undefined : n })} />
+            <SelectField label={`column ${i + 1} justify`} value={c.justify ?? "LEFT"} options={props.justify.map((j) => ({ value: j }))} onCommit={(v) => change(i, { justify: v === "LEFT" ? undefined : v })} />
+            <SelectField label={`column ${i + 1} kind`} value={c.kind ?? "text"} options={props.kinds.map((k) => ({ value: k }))} onCommit={(v) => change(i, { kind: v === "text" ? undefined : v })} />
+            <input type="checkbox" title="Its heading sorts" aria-label={`column ${i + 1} sortable`} checked={c.sortable !== false} onChange={(e) => change(i, { sortable: e.target.checked ? undefined : false })} />
+            <button
+              title="Move left"
+              aria-label={`Move column ${i + 1} left`}
+              disabled={i === 0}
+              onClick={() => {
+                const n = [...cols];
+                [n[i - 1], n[i]] = [n[i], n[i - 1]];
+                commit(n);
+              }}
+            >
+              ↑
+            </button>
+            <button title="Remove" aria-label={`Remove column ${i + 1}`} onClick={() => commit(cols.filter((_, j) => j !== i))}>
+              ×
+            </button>
+          </div>
+        </div>
+      ))}
+      <button className="small" onClick={() => commit([...cols, { key: free(), title: "Column" }])}>
+        Add column
+      </button>
+    </div>
+  );
+}
+
 /**
  * Colours may be stored as "#rrggbb", "#rrggbbaa", [r, g, b, a?] or
  * { r, g, b, a? } (0..1). The field edits colour and alpha and writes the

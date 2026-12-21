@@ -5,6 +5,7 @@ declare module "opentype.js" {
     ascender: number;
     descender: number;
     getAdvanceWidth(text: string, fontSize: number, options?: { kerning?: boolean }): number;
+    charToGlyphIndex(ch: string): number;
   }
   export function parse(buffer: ArrayBuffer): Font;
   const opentype: { parse(buffer: ArrayBuffer): Font };

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "AHTab",
+  "addon": "MyAddon",
+  "root": "auctionHouse",
+  "screen": { "w": 1366, "h": 768 },
+  "widgets": {
+    "auctionHouse": {
+      "id": "auctionHouse", "type": "GameFrame", "children": ["grip", "myTab", "statusLine"],
+      "anchors": [{ "point": "TOPLEFT", "relativeTo": "UIParent", "x": 16, "y": -116 }],
+      "size": { "w": 800, "h": 538 },
+      "props": { "frame": "AuctionHouseFrame" },
+      "scripts": { "OnAttached": { "handler": "OnAuctionHouseReady", "note": "The tab, the grip and the status line exist now (f.myTab, f.grip, ...)." } }
+    },
+    "grip": {
+      "id": "grip", "type": "ResizeGrip", "parent": "auctionHouse", "children": [],
+      "anchors": [],
+      "props": { "remember": true, "savedVariable": "MyAddonUISizes", "tooltip": "Drag to resize the auction house." },
+      "scripts": { "OnResized": { "handler": "OnAuctionHouseResized" } }
+    },
+    "myTab": {
+      "id": "myTab", "type": "GameTab", "parent": "auctionHouse", "children": ["page"],
+      "anchors": [],
+      "props": { "text": "My Addon", "title": "My Addon: prices", "selected": true },
+      "scripts": { "OnTabSelected": { "handler": "OnMyTabSelected", "note": "Fill the page when it's shown." } }
+    },
+    "page": {
+      "id": "page", "type": "Frame", "parent": "myTab", "children": ["heading", "itemList", "btnScan"],
+      "anchors": [], "props": {}, "scripts": {}
+    },
+    "heading": {
+      "id": "heading", "type": "Text", "parent": "page", "children": [],
+      "anchors": [{ "point": "TOPLEFT", "x": 16, "y": -12 }],
+      "props": { "text": "Prices seen today", "font": "GameFontNormalLarge" },
+      "scripts": {}
+    },
+    "itemList": {
+      "id": "itemList", "type": "ScrollList", "parent": "page", "children": [],
+      "anchors": [
+        { "point": "TOPLEFT", "x": 16, "y": -40 },
+        { "point": "BOTTOMRIGHT", "x": -16, "y": 44 }
+      ],
+      "props": { "items": ["Linen Cloth  12s", "Wool Cloth  31s", "Silk Cloth  1g 4s", "Mageweave Cloth  1g 80s"] },
+      "scripts": { "OnRowUpdate": { "handler": "OnItemRowUpdate" } }
+    },
+    "btnScan": {
+      "id": "btnScan", "type": "Button", "parent": "page", "children": [],
+      "anchors": [{ "point": "BOTTOMRIGHT", "x": -16, "y": 12 }],
+      "size": { "w": 130, "h": 22 },
+      "props": { "text": "Scan", "tooltip": "Scan the auction house." },
+      "scripts": { "OnClick": { "handler": "OnScanClick" } }
+    },
+    "statusLine": {
+      "id": "statusLine", "type": "Text", "parent": "auctionHouse", "children": [],
+      "anchors": [{ "point": "TOPRIGHT", "relativeTo": "auctionHouse", "relativePoint": "BOTTOMRIGHT", "x": -8, "y": -8 }],
+      "props": { "text": "My Addon: idle", "font": "GameFontHighlightSmall", "justifyH": "RIGHT" },
+      "scripts": {}
+    }
+  }
+}
