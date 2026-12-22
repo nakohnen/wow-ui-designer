@@ -13,6 +13,37 @@ pictures of them.
 
 How the parts fit together is in [docs/CONTRACT.md](docs/CONTRACT.md).
 
+## Screenshots
+
+Widgets on the left, the layout in the middle, the selected widget's
+anchors, properties and scripts on the right. A button dragged into a
+window, with its anchor drawn as a dashed line:
+
+![A button in a window](docs/screenshots/editor-button.png)
+
+A Table with sample rows (item icons, quality colours, money), its columns
+edited in the inspector:
+
+![A table with sample rows](docs/screenshots/editor-table.png)
+
+An ItemGrid (a bag of item buttons) and a single ItemSlot:
+
+![An item grid](docs/screenshots/editor-item-grid.png)
+
+A tab added to the game's auction house, after Buy, Sell and Auctions:
+
+![A tab on the auction house](docs/screenshots/editor-auction-house-tab.png)
+
+Generate Lua shows the generated files and can write them into your addon:
+
+![The generated Lua](docs/screenshots/editor-generate-lua.png)
+
+The same drawing works without the editor. The renderer (or the MCP
+server, for an LLM) turns a layout into a picture, here
+`examples/deals.layout.json`:
+
+![A rendered layout](examples/out/Deals.png)
+
 ## Layouts
 
 A layout is a JSON file (`<name>.layout.json`): a tree of widgets under one
