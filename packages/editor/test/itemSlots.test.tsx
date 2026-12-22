@@ -38,6 +38,24 @@ describe("item slots in the editor", () => {
     expect([...head.querySelectorAll("text")].map((t) => t.textContent)).toContain("Head");
   });
 
+  it("draws marked samples: a ghost, an arrow with its count, a pulsing border", async () => {
+    const l = applyOps(withBag(), [{ op: "setProps", id: "bag", props: { samples: ["Felcloth;3;12;;ghost", "Felcloth;3;12;;arrow=5,pulse"], sampleRows: "samples" } }]).layout;
+    const s = await setup(l);
+    const { container } = renderWith(s.store, <Canvas />);
+    const bag = container.querySelector('.stage g[data-id="bag"]')!;
+    expect(bag.querySelector('[data-ghost="1"]')).not.toBeNull();
+    expect(bag.querySelector('[data-pulse="1"]')).not.toBeNull();
+    expect(bag.querySelector('polygon[data-arrow="RIGHT"]')).not.toBeNull();
+    expect([...bag.querySelectorAll("text")].some((t) => t.textContent === "5")).toBe(true);
+  });
+
+  it("offers a slot's marks in the inspector", async () => {
+    const s = await setup(withBag());
+    act(() => s.store.select("head"));
+    renderWith(s.store, <Inspector />);
+    for (const name of ["ghost", "arrow", "arrowText", "arrowDir", "pulse"]) expect(screen.getByLabelText(name)).toBeTruthy();
+  });
+
   it("edits a slot's sample and a grid's slot size", async () => {
     const s = await setup(withBag());
     act(() => s.store.select("head"));

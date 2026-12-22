@@ -12,7 +12,7 @@ export { gameInfo, gameFrameOf, gameTabsOf, selectedGameTab, type GameInfo } fro
 export { validate } from "./validate.js";
 export { computeRects, computeRectsDetailed, pointOf, anchorTargetRect, shownText, type RectDetails } from "./rects.js";
 export { tableGeometry, placeColumns, sampleCell, rowIconSize, barRoom, sampleRowCount, type TableGeometry, type ColumnPlace } from "./table.js";
-export { itemGridGeometry, itemSlotSize, itemSlotSpacing, emptySlotLabel, SAMPLE_SLOT_ITEMS, type ItemGridGeometry } from "./itemGrid.js";
+export { itemGridGeometry, itemSlotSize, itemSlotSpacing, emptySlotLabel, parseSlotSample, ARROW_DIRS, SAMPLE_SLOT_ITEMS, type ItemGridGeometry, type SlotMarks } from "./itemGrid.js";
 export { applyState, findState, stateControlled, shownInState, STATE_PROPS } from "./states.js";
 export { formatMoney, moneyText, qualityColor, parseItemSample, QUALITY_COLORS, COIN_COLORS, type MoneyStyle } from "./money.js";
 export { applyOp, applyOps, OpError } from "./ops.js";

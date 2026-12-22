@@ -770,7 +770,11 @@ end`,
 -- b:SetItem(item, count, quality): an item id (its icon from the game), an
 -- icon (path or file id) or { id =, icon =, link =, count =, quality = };
 -- nil empties it. b:Clear(), b:SetNote(text), b:SetSelected(on),
--- b:SetEmptyTexture(path), b:GetItem().
+-- b:SetEmptyTexture(path), b:GetItem(). Marks: b:SetGhost(on) (the icon
+-- desaturated and faded: b.ghost), b:SetArrow(text, dir) (b.arrow, a small
+-- arrow at the top right pointing RIGHT or LEFT, b.arrowText left of it;
+-- nil or false hides it, true shows it without a text), b:SetPulse(on)
+-- (b.pulse, a yellow border whose alpha pulses: b.pulseAnim).
 local SLOT_QUESTION = "Interface\\\\Icons\\\\INV_Misc_QuestionMark"
 local function ItemIcon(id)
   local icon
@@ -802,6 +806,27 @@ local function MakeItemSlot(b, opts)
   b.mark:SetTexture("Interface\\\\Buttons\\\\CheckButtonHilight")
   b.mark:SetBlendMode("ADD")
   b.mark:Hide()
+  b.pulse = b:CreateTexture(nil, "OVERLAY")
+  b.pulse:SetAllPoints(b)
+  b.pulse:SetTexture("Interface\\Common\\WhiteIconFrame")
+  b.pulse:SetVertexColor(1, 0.82, 0)
+  b.pulse:Hide()
+  b.pulseAnim = b.pulse:CreateAnimationGroup()
+  b.pulseAnim:SetLooping("BOUNCE")
+  local fade = b.pulseAnim:CreateAnimation("Alpha")
+  fade:SetFromAlpha(1)
+  fade:SetToAlpha(0.15)
+  fade:SetDuration(0.55)
+  b.arrow = b:CreateTexture(nil, "OVERLAY")
+  b.arrow:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+  b.arrow:SetSize(14, 14)
+  b.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+  b.arrow:Hide()
+  b.arrowText = b:CreateFontString(nil, "OVERLAY", opts.noteFont or opts.countFont)
+  b.arrowText:SetPoint("RIGHT", b.arrow, "LEFT", 1, 0)
+  b.arrowText:SetJustifyH("RIGHT")
+  b.arrowText:SetTextColor(1, 0.82, 0)
+  b.arrowText:Hide()
   b.count = b:CreateFontString(nil, "OVERLAY", opts.countFont)
   b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
   b.count:SetJustifyH("RIGHT")
@@ -848,14 +873,43 @@ local function MakeItemSlot(b, opts)
     self.mark:SetShown(self.selected)
   end
   function b:SetEmptyTexture(path) self.empty:SetTexture(path) end
+  function b:SetGhost(on)
+    self.ghost = on and true or false
+    self.icon:SetDesaturated(self.ghost)
+    self.icon:SetAlpha(self.ghost and 0.4 or 1)
+    self.border:SetAlpha(self.ghost and 0.4 or 1)
+    self.count:SetAlpha(self.ghost and 0.8 or 1)
+  end
+  function b:SetArrow(text, dir)
+    local on = text ~= nil and text ~= false
+    self.arrowDir = on and (dir == "LEFT" and "LEFT" or "RIGHT") or nil
+    if on then
+      local size = math.max(8, math.floor((self:GetWidth() or 37) * 0.38))
+      self.arrow:SetSize(size, size)
+      if self.arrowDir == "LEFT" then self.arrow:SetTexCoord(1, 0, 0, 1) else self.arrow:SetTexCoord(0, 1, 0, 1) end
+    end
+    self.arrow:SetShown(on)
+    self.arrowText:SetText((on and text ~= true) and tostring(text) or "")
+    self.arrowText:SetShown(on)
+  end
+  function b:SetPulse(on)
+    on = on and true or false
+    if on == (self.pulsing or false) then return end
+    self.pulsing = on
+    self.pulse:SetShown(on)
+    if on then self.pulseAnim:Play() else self.pulseAnim:Stop() end
+  end
   b:SetItem(nil)
+  b:SetGhost(false)
+  b:SetArrow(nil)
 end`,
 
   MakeItemGrid: `-- A bag: a grid of item slots (MakeItemSlot) of opts.slotSize, opts.spacing
 -- apart, as many columns as fit its width (less opts.barRoom for the scroll
 -- bar beside them) and rows as fit its height; the wheel and the bar scroll
 -- it by rows. g:SetData(items, empty) shows the items (each as SetItem takes
--- it), then empty slots. on.update(g, slot, item, index) fills a slot
+-- it), then empty slots; an item table's note, ghost, arrow, arrowDir and
+-- pulse mark its slot (SetNote, SetGhost, SetArrow, SetPulse). on.update(g, slot, item, index) fills a slot
 -- further, on.click(g, slot, item, index, button), on.enter(g, slot, item,
 -- index) for a tooltip (leaving hides GameTooltip), on.drag(g, slot, item,
 -- index, button) and on.dragStop(g, slot, item, index). A clicked item
@@ -994,6 +1048,11 @@ local function MakeItemGrid(g, opts, h, on)
         b.index, b.data = index, item
         b:SetItem(item)
         b:SetSelected(opts.selectable and Same(self.selected, item))
+        local t = type(item) == "table" and item or nil
+        b:SetNote(t and t.note or "")
+        b:SetGhost(t and t.ghost)
+        b:SetArrow(t and t.arrow, t and t.arrowDir)
+        b:SetPulse(t and t.pulse)
         Call(h, on.update, self, b, item, index)
         b:Show()
       elseif i <= shown and index <= n + self.emptyCount then
@@ -1001,9 +1060,13 @@ local function MakeItemGrid(g, opts, h, on)
         b:SetItem(nil)
         b:SetSelected(false)
         b:SetNote("")
+        b:SetGhost(false)
+        b:SetArrow(nil)
+        b:SetPulse(false)
         b:Show()
       else
         b.index, b.data = nil, nil
+        b:SetPulse(false)
         b:Hide()
       end
     end

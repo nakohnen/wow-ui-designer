@@ -249,6 +249,9 @@ export function validate(layout: Layout): Issue[] {
       const t = w.props.emptyTexture;
       if (t !== undefined && typeof t !== "string" && typeof t !== "number") err("emptyTexture must be a texture path or a file id.", key);
     }
+    if (w.type === "ItemSlot" && w.props.arrow !== true && typeof w.props.arrowText === "string" && w.props.arrowText !== "") {
+      warn("arrowText shows only with arrow on.", key);
+    }
     if (w.type === "Custom") {
       const b = w.props.builder;
       if (typeof b === "string" && b !== "" && !isIdentifier(b)) err("builder must be a handler's name (a Lua identifier).", key);

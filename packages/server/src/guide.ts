@@ -93,13 +93,20 @@ ScrollList scrolls its rows (fill them in an \`OnRowUpdate\` handler).
   quality)\` (an item id, an icon, or \`{ id, icon, link, count, quality }\`;
   nil empties it), \`:SetNote\`, \`:SetSelected\`. \`sample\`
   ("Name;quality;count") is what the picture draws in it. Scripts include
-  OnDragStart, OnDragStop and OnReceiveDrag.
+  OnDragStart, OnDragStop and OnReceiveDrag. Marks (props and methods):
+  \`ghost\` / \`:SetGhost(on)\` (faded, an item not there yet), \`arrow\`,
+  \`arrowText\`, \`arrowDir\` / \`:SetArrow(text, "RIGHT"|"LEFT")\` (a
+  small arrow at the top right, a count left of it), \`pulse\` /
+  \`:SetPulse(on)\` (a blinking yellow border).
 - **ItemGrid**: a bag: slots of \`slotSize\` (37) \`spacing\` (4) apart, as
   many columns as fit its width, scrolling by rows. \`f.<id>:SetData(items,
   empty)\` shows the items, then \`empty\` empty slots; \`OnSlotClick\`,
   \`OnSlotEnter\` (a tooltip), \`OnSlotUpdate\`, \`OnSlotDragStart\`,
   \`OnSlotDragStop\`; a clicked item stays marked (the same table or key).
-  The picture fills it with \`samples\` (or made-up items) and
+  An item table's \`note\`, \`ghost\`, \`arrow\` (true or a text),
+  \`arrowDir\` and \`pulse\` mark its slot. The picture fills it with
+  \`samples\` ("Name;quality;count;icon;marks", marks e.g.
+  "arrow=5,pulse", "ghost", "left", "note=bank"; or made-up items) and
   \`sampleEmpty\` empty slots.
 - Any text may carry the game's codes: \`|cffff2020red|r\` colours a part,
   \`|TInterface\\Buttons\\Arrow-Up-Up:12:12|t\` puts a texture in it (coins and

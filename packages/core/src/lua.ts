@@ -542,6 +542,12 @@ export function generateLua(layout: Layout, opts: { existingHandlers?: string } 
         const note = String(prop(w, "note") ?? "");
         if (note) out.push(`${I}${v}:SetNote(${luaString(note)})`);
         if (prop<boolean>(w, "selected")) out.push(`${I}${v}:SetSelected(true)`);
+        if (prop<boolean>(w, "ghost")) out.push(`${I}${v}:SetGhost(true)`);
+        if (prop<boolean>(w, "arrow")) {
+          const text = String(prop(w, "arrowText") ?? "");
+          out.push(`${I}${v}:SetArrow(${text ? luaString(text) : "true"}, ${luaString(prop(w, "arrowDir") === "LEFT" ? "LEFT" : "RIGHT")})`);
+        }
+        if (prop<boolean>(w, "pulse")) out.push(`${I}${v}:SetPulse(true)`);
         break;
       }
       case "ItemGrid": {

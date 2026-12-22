@@ -127,8 +127,23 @@ also through a state; with what they hold), which are otherwise drawn faint (ren
   `{ id, icon, link, count, quality }`; nil: empty), `b:Clear()`,
   `b:GetItem()`, `b:SetNote(text)`, `b:SetSelected(on)` (a state's
   `selected` calls it), `b:SetEmptyTexture(path)`.
+  **Marks** (added 21 Dec), props and methods: `ghost` /
+  `b:SetGhost(on)`: the icon desaturated, icon and border at alpha 0.4, the
+  count at 0.8 (an item that isn't there yet; `b.ghost`); `arrow`,
+  `arrowText`, `arrowDir` / `b:SetArrow(text, dir)`: `b.arrow`
+  (`Interface\ChatFrame\ChatFrameExpandArrow`, 0.38 of the slot's width,
+  at least 8, at the top right; dir `RIGHT` or `LEFT`, LEFT by flipping its
+  texture coordinates) and `b.arrowText` (the note's font, gold, left of
+  the arrow); nil or false hides both, true shows the arrow alone;
+  `pulse` / `b:SetPulse(on)`: `b.pulse` (WhiteIconFrame tinted gold, on
+  OVERLAY, above the quality border) with `b.pulseAnim`, an
+  AnimationGroup looping BOUNCE of one Alpha animation 1 to 0.15 in 0.55 s.
+  The drawing: a ghost's icon and border at 40 % opacity, the border grey;
+  the pulse as a 2.5 wide gold border (at its brightest); the arrow as a
+  small gold triangle at the top right with its text left of it.
 - **ItemGrid** (a Frame, a bag): props `slotSize` (37), `spacing` (4),
-  `samples`, `sampleRows` (fill | a number | samples: how many sample
+  `samples` ("Name;quality;count;icon;marks", marks a comma list of ghost,
+  pulse, arrow, arrow=TEXT, left, note=TEXT), `sampleRows` (fill | a number | samples: how many sample
   items), `sampleEmpty` (empty slots drawn after them), `emptyText`,
   `emptyTexture`, `border`, `font`, `barRoom` (12), `selectable` (true),
   `backdrop` (false). Geometry (`itemGridGeometry`, `itemGrid.ts`): columns
@@ -138,7 +153,9 @@ also through a state; with what they hold), which are otherwise drawn faint (ren
   wide, at the right edge, shown when the rows needed exceed the rows that
   fit. The Lua (`MakeItemGrid`): a pool of ItemSlots (more made when it
   grows, placed again on every OnSizeChanged); `g:SetData(items, empty)`
-  shows the items then `empty` empty slots; the wheel and the bar scroll by
+  shows the items then `empty` empty slots (an item table's `note`, `ghost`,
+  `arrow` (true or a text), `arrowDir` and `pulse` mark its slot; empty
+  and hidden slots lose their marks, a hidden one stops pulsing); the wheel and the bar scroll by
   rows (`g:SetOffset(row)`); `emptyText` (`g.empty`) shows when there are no
   items; scripts `OnSlotUpdate (self, slot, data, index)`, `OnSlotClick
   (…, button)`, `OnSlotEnter` (leaving hides GameTooltip), `OnSlotDragStart

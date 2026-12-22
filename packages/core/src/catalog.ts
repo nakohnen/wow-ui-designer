@@ -344,7 +344,8 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     description:
       "One item button as the game's bags and character window show it: the empty-slot texture, the item's icon, a quality-coloured border (uncommon and better), " +
       "the stack count at the bottom right and a small note at the top left (an item level). f.<id>:SetItem(item, count, quality): item is an item id (its icon comes from the game), " +
-      "an icon (path or file id) or { id =, icon =, link =, count =, quality = }; nil (or :Clear()) shows the empty slot. :SetNote(text), :SetSelected(on), :SetEmptyTexture(path), :GetItem().",
+      "an icon (path or file id) or { id =, icon =, link =, count =, quality = }; nil (or :Clear()) shows the empty slot. :SetNote(text), :SetSelected(on), :SetEmptyTexture(path), :GetItem(). " +
+      "Marks: :SetGhost(on) (faded), :SetArrow(text, dir) (a small arrow at the top right, text left of it; dir RIGHT or LEFT; nil hides it), :SetPulse(on) (a blinking yellow border).",
     defaultSize: { w: ITEM_SLOT_SIZE, h: ITEM_SLOT_SIZE },
     canHaveChildren: false,
     props: [
@@ -353,6 +354,11 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
       p("note", "string", "", "A small text at its top left (an item level); f.<id>:SetNote(text) changes it."),
       p("border", "boolean", true, "A border in the item quality's colour (uncommon and better), as the game's bags."),
       p("selected", "boolean", false, "Drawn lit (the game's checked glow), as a chosen item; f.<id>:SetSelected(on)."),
+      p("ghost", "boolean", false, "Faded: the icon desaturated and half see-through, as an item that isn't there yet (a planned one); f.<id>:SetGhost(on)."),
+      p("arrow", "boolean", false, "A small arrow at the top right (the item goes somewhere); f.<id>:SetArrow(text, dir), nil hides it."),
+      p("arrowText", "string", "", "A small text left of the arrow (a count)."),
+      p("arrowDir", "enum", "RIGHT", "Where the arrow points: RIGHT or LEFT.", ["RIGHT", "LEFT"]),
+      p("pulse", "boolean", false, "A yellow border that blinks (its alpha pulses, an AnimationGroup); f.<id>:SetPulse(on)."),
       fontProp("NumberFontNormal"),
       p("noteFont", "font", "NumberFontNormalSmall", "The note's font.", FONT_NAMES),
       tooltip,
@@ -365,6 +371,7 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     description:
       "A bag: a grid of item slots (ItemSlot's look) as many columns as fit its width, as many rows as fit its height, scrolling by rows with the mouse wheel and a scroll bar beside them. " +
       "f.<id>:SetData(items, empty): the items (each as ItemSlot:SetItem takes it: an id, an icon or { id =, icon =, link =, count =, quality = }), then `empty` empty slots after them. " +
+      "An item table's note, ghost, arrow (true or a text), arrowDir and pulse mark its slot as ItemSlot's SetNote, SetGhost, SetArrow and SetPulse do. " +
       "OnSlotUpdate fills a slot further, OnSlotClick, OnSlotEnter for a tooltip (leaving hides it), OnSlotDragStart and OnSlotDragStop for dragging; a clicked item stays marked (matched by itself or its key). " +
       ":GetData(), :GetSelected(), :SetSelected(item). emptyText shows when there are no items.",
     defaultSize: { w: 220, h: 160 },
@@ -372,7 +379,7 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     props: [
       p("slotSize", "number", ITEM_SLOT_SIZE, "Each slot's width and height."),
       p("spacing", "number", ITEM_SLOT_SPACING, "The gap between two slots."),
-      p("samples", "stringList", [], "In the editor only: the items drawn, \"Name;quality;count;icon\"; empty: made-up items."),
+      p("samples", "stringList", [], "In the editor only: the items drawn, \"Name;quality;count;icon;marks\" (marks: a comma list of ghost, pulse, arrow, arrow=TEXT, left, note=TEXT); empty: made-up items."),
       p("sampleRows", "rows", "fill", "In the editor only: how many sample items are drawn. fill: every slot that fits (less sampleEmpty); a number: that many (0: none, as SetData({}) shows it, with emptyText); samples: as many as samples has."),
       p("sampleEmpty", "number", 0, "In the editor only: empty slots drawn after the sample items (SetData's second value)."),
       p("emptyText", "string", "Nothing to show.", "Shown at the top left when there are no items."),

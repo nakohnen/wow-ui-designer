@@ -16,7 +16,7 @@ import { FONT_BASE64, FONT_FAMILY, type FontStyle, ICON, MISSING_WIDTH, baseline
 import { moneyText, parseItemSample, qualityColor } from "./money.js";
 import { CELL_PAD, barRoom, longestSample, rowIconSize, sampleCell, sampleRowCount, tableGeometry } from "./table.js";
 import { applyState } from "./states.js";
-import { SAMPLE_SLOT_ITEMS, emptySlotLabel, itemGridGeometry } from "./itemGrid.js";
+import { SAMPLE_SLOT_ITEMS, emptySlotLabel, itemGridGeometry, parseSlotSample, type SlotMarks } from "./itemGrid.js";
 import { shownText } from "./rects.js";
 import { drawnWidgets } from "./hit.js";
 import { screenOf } from "./model.js";
@@ -513,7 +513,7 @@ function drawCustom(w: Widget, r: Rect): string {
 // ---------------------------------------------------------------------------
 // item slots
 
-interface SlotLook {
+interface SlotLook extends Omit<SlotMarks, "note"> {
   item?: ReturnType<typeof parseItemSample>;
   /** The empty slot's texture (its name is shown faintly, e.g. Head). */
   emptyTexture?: unknown;
@@ -531,8 +531,10 @@ function drawSlot(r: Rect, look: SlotLook): string {
   const it = look.item;
   if (it) {
     const inset = 2;
-    s += iconBox(r.x + inset, r.y + inset, r.w - inset * 2, "#2a2a32");
-    if (look.border !== false && it.quality >= 2) s += rect(r.x, r.y, r.w, r.h, { stroke: qualityColor(it.quality), strokeWidth: 1.5, rx: 1 });
+    // a ghost: faded and grey (the game: desaturated, alpha 0.4)
+    let icon = iconBox(r.x + inset, r.y + inset, r.w - inset * 2, "#2a2a32");
+    if (look.border !== false && it.quality >= 2) icon += rect(r.x, r.y, r.w, r.h, { stroke: look.ghost ? "#9d9d9d" : qualityColor(it.quality), strokeWidth: 1.5, rx: 1 });
+    s += look.ghost ? `<g opacity="0.4" data-ghost="1">${icon}</g>` : icon;
     const count = Number(it.value);
     if (Number.isFinite(count) && count > 1) {
       const style = fontStyle(look.countFont ?? "NumberFontNormal");
@@ -549,6 +551,23 @@ function drawSlot(r: Rect, look: SlotLook): string {
   }
   if (look.note) s += drawText(look.note, fontStyle(look.noteFont ?? "NumberFontNormalSmall"), { x: r.x + 2, y: r.y + 1 });
   if (look.selected) s += rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, { fill: "#ffd100", fillOpacity: 0.12, stroke: "#ffd100", strokeWidth: 2, rx: 2 });
+  // the blinking border, drawn at its brightest
+  if (look.pulse) s += `<g data-pulse="1">${rect(r.x, r.y, r.w, r.h, { stroke: "#ffd100", strokeWidth: 2.5, rx: 1 })}</g>`;
+  if (look.arrow !== undefined) {
+    // a small arrow at the top right (the game's ChatFrameExpandArrow), its text left of it
+    const size = Math.max(8, Math.floor(r.w * 0.38));
+    const x0 = r.x + r.w - size, y0 = r.y;
+    const k = size * 0.32, cx = x0 + size / 2, cy = y0 + size / 2;
+    const pts = look.arrowDir === "LEFT"
+      ? [[cx + k * 0.7, cy - k], [cx + k * 0.7, cy + k], [cx - k * 0.8, cy]]
+      : [[cx - k * 0.7, cy - k], [cx - k * 0.7, cy + k], [cx + k * 0.8, cy]];
+    s += `<polygon data-arrow="${look.arrowDir === "LEFT" ? "LEFT" : "RIGHT"}" points="${pts.map(([a, b]) => `${n(a)},${n(b)}`).join(" ")}" fill="#ffd100" stroke="#000000" stroke-opacity="0.7" stroke-width="0.8"/>`;
+    if (typeof look.arrow === "string" && look.arrow !== "") {
+      const style = fontStyle(look.noteFont ?? "NumberFontNormalSmall");
+      const tw = measureText(look.arrow, style.size);
+      s += drawText(look.arrow, style, { x: x0 + 1 - tw, y: y0 + (size - lineHeight(style.size)) / 2, color: "#ffd100" });
+    }
+  }
   return s;
 }
 
@@ -562,6 +581,10 @@ function drawItemSlot(w: Widget, r: Rect): string {
     selected: prop<boolean>(w, "selected") === true,
     countFont: prop(w, "font"),
     noteFont: prop(w, "noteFont"),
+    ghost: prop<boolean>(w, "ghost") === true,
+    pulse: prop<boolean>(w, "pulse") === true,
+    arrow: prop<boolean>(w, "arrow") === true ? String(prop(w, "arrowText") ?? "") || true : undefined,
+    arrowDir: prop(w, "arrowDir") === "LEFT" ? "LEFT" : "RIGHT",
   });
 }
 
@@ -587,8 +610,11 @@ function drawItemGrid(w: Widget, r: Rect): string {
   const border = prop<boolean>(w, "border") !== false;
   const shown = Math.min(total, fits);
   for (let i = 0; i < shown; i++) {
-    const item = i < items ? parseItemSample(samples[i % samples.length]) : undefined;
-    s += drawSlot(g.slot(i), { item, emptyTexture: prop(w, "emptyTexture"), border, countFont: prop(w, "font") });
+    const item = i < items ? parseSlotSample(samples[i % samples.length]) : undefined;
+    s += drawSlot(g.slot(i), {
+      item, emptyTexture: prop(w, "emptyTexture"), border, countFont: prop(w, "font"),
+      note: item?.note, ghost: item?.ghost, pulse: item?.pulse, arrow: item?.arrow, arrowDir: item?.arrowDir,
+    });
   }
   // the scroll bar, once there are more rows than fit
   const rowsNeeded = Math.ceil(total / g.columns);

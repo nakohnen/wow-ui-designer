@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { CATALOG, EMPTY_SLOT_TEXTURE, ITEM_SLOT_SIZE } from "../src/catalog.js";
 import { computeRects } from "../src/rects.js";
 import { renderSVG } from "../src/svg.js";
-import { emptySlotLabel, itemGridGeometry } from "../src/itemGrid.js";
+import { emptySlotLabel, itemGridGeometry, parseSlotSample } from "../src/itemGrid.js";
 import { validate } from "../src/validate.js";
 import { generateLua } from "../src/lua.js";
 import { applyOps } from "../src/ops.js";
@@ -76,6 +76,87 @@ describe("ItemSlot and ItemGrid in the designer", () => {
     const none = renderSVG(gridLayout({ sampleRows: 0, emptyText: "No bags known yet." }), { embedFont: false });
     expect(none).toContain(">No bags known yet.</text>");
     expect(validate(gridLayout({ slotSize: 4 }))[0]).toMatchObject({ level: "error", widget: "bag" });
+  });
+});
+
+describe("marking slots: ghost, arrow, pulse", () => {
+  it("reads marks from a sample", () => {
+    expect(parseSlotSample("Runecloth;1;20;;arrow=5,pulse")).toMatchObject({ name: "Runecloth", value: "20", arrow: "5", pulse: true });
+    expect(parseSlotSample("Runecloth;1;5;;ghost")).toMatchObject({ ghost: true });
+    expect(parseSlotSample("Runecloth;1;5;;arrow,left,note=bank")).toMatchObject({ arrow: true, arrowDir: "LEFT", note: "bank" });
+    const plain = parseSlotSample("Runecloth;1;5");
+    expect(plain.ghost).toBeUndefined();
+    expect(plain.arrow).toBeUndefined();
+  });
+
+  it("draws a ghost faded, a pulse as a yellow border, an arrow with its text, in a slot and in a grid", () => {
+    const l = withWidgets(
+      { id: "a", type: "ItemSlot", anchors: [{ point: "TOPLEFT", x: 10, y: -30 }], props: { sample: "Runecloth;1;20", ghost: true } },
+      { id: "b", type: "ItemSlot", anchors: [{ point: "TOPLEFT", x: 60, y: -30 }], props: { sample: "Runecloth;1;20", arrow: true, arrowText: "7", arrowDir: "LEFT", pulse: true } },
+    );
+    expect(validate(l)).toEqual([]);
+    const svg = renderSVG(l, { embedFont: false });
+    expect(svg).toContain('data-ghost="1"');
+    expect(svg).toContain('data-pulse="1"');
+    expect(svg).toContain('data-arrow="LEFT"');
+    expect(svg).toContain(">7</text>");
+    const grid = renderSVG(gridLayout({ samples: ["Felcloth;3;12;;ghost", "Linen Cloth;1;5;;arrow=3,pulse,note=bank"], sampleRows: "samples" }), { embedFont: false });
+    expect(grid).toContain('data-ghost="1"');
+    expect(grid).toContain('data-arrow="RIGHT"');
+    expect(grid).toContain(">3</text>");
+    expect(grid).toContain(">bank</text>");
+    const none = renderSVG(gridLayout({ samples: ["Felcloth;3;12"], sampleRows: "samples" }), { embedFont: false });
+    expect(none).not.toContain("data-ghost");
+    expect(none).not.toContain("data-pulse");
+    expect(none).not.toContain("data-arrow");
+    const stray = withWidgets({ id: "c", type: "ItemSlot", anchors: [{ point: "TOPLEFT", x: 10, y: -30 }], props: { arrowText: "3" } });
+    expect(validate(stray)[0]).toMatchObject({ level: "warning", widget: "c" });
+  });
+
+  it("in Lua: an ItemSlot's props set its marks; the methods change them", () => {
+    const l = withWidgets({
+      id: "slot", type: "ItemSlot", anchors: [{ point: "TOPLEFT", x: 10, y: -30 }],
+      props: { ghost: true, arrow: true, arrowText: "5", arrowDir: "LEFT", pulse: true },
+    });
+    const r = runLua(
+      l,
+      `
+      local s = f.slot
+      print("MADE " .. tostring(s.ghost) .. " " .. tostring(s.icon:IsDesaturated()) .. " " .. s.icon:GetAlpha() .. " " .. tostring(s.arrow:IsShown()) .. " " .. s.arrowText:GetText() .. " " .. s.arrowDir .. " " .. table.concat(s.arrow.texCoord, ",") .. " " .. tostring(s.pulse:IsShown()) .. " " .. tostring(s.pulseAnim:IsPlaying()) .. " " .. s.pulseAnim.looping)
+      s:SetGhost(false)
+      s:SetArrow(true)
+      s:SetPulse(false)
+      print("OFF " .. tostring(s.icon:IsDesaturated()) .. " " .. s.icon:GetAlpha() .. " [" .. s.arrowText:GetText() .. "] " .. s.arrowDir .. " " .. tostring(s.pulse:IsShown()) .. " " .. tostring(s.pulseAnim:IsPlaying()))
+      s:SetArrow(nil)
+      print("NOARROW " .. tostring(s.arrow:IsShown()) .. " " .. tostring(s.arrowText:IsShown()))
+      `,
+    );
+    expect(r.err).toBe("");
+    expect(r.out).toContain("MADE true true 0.4 true 5 LEFT 1,0,0,1 true true BOUNCE");
+    expect(r.out).toContain("OFF false 1 [] RIGHT false false");
+    expect(r.out).toContain("NOARROW false false");
+  });
+
+  it("in Lua: an ItemGrid marks slots from its items' fields and clears them on empty slots", () => {
+    const l = gridLayout();
+    const r = runLua(
+      l,
+      `
+      local b = f.bag
+      b:SetData({ { icon = "a", count = 5, ghost = true }, { icon = "b", count = 9, arrow = 4, arrowDir = "LEFT", pulse = true, note = "bank" }, { icon = "c" } }, 2)
+      local s1, s2, s3, e = b.slots[1], b.slots[2], b.slots[3], b.slots[4]
+      print("G " .. tostring(s1.ghost) .. " " .. tostring(s1.arrow:IsShown()) .. " " .. tostring(s1.pulse:IsShown()))
+      print("A " .. tostring(s2.ghost) .. " " .. s2.arrowText:GetText() .. " " .. s2.arrowDir .. " " .. tostring(s2.pulseAnim:IsPlaying()) .. " " .. s2.note:GetText())
+      print("P " .. tostring(s3.ghost) .. " " .. tostring(s3.arrow:IsShown()) .. " " .. tostring(s3.pulse:IsShown()) .. " [" .. s3.note:GetText() .. "]")
+      b:SetData({ { icon = "c" } }, 3)
+      print("AFTER " .. tostring(b.slots[1].ghost) .. " " .. tostring(b.slots[2].pulse:IsShown()) .. " " .. tostring(b.slots[2].pulseAnim:IsPlaying()) .. " " .. tostring(b.slots[2].arrow:IsShown()))
+      `,
+    );
+    expect(r.err).toBe("");
+    expect(r.out).toContain("G true false false");
+    expect(r.out).toContain("A false 4 LEFT true bank");
+    expect(r.out).toContain("P false false false []");
+    expect(r.out).toContain("AFTER false false false false");
   });
 });
 

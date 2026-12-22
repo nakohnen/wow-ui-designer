@@ -275,6 +275,28 @@ function Methods:SetThumbTexture(t) self.thumb = t end
 -- textures
 function Methods:SetColorTexture(r, g, b, a) self.color = { r, g, b, a } end
 function Methods:SetTexture(t) self.texture = t end
+function Methods:SetDesaturated(on) self.desaturated = on and true or false end
+function Methods:IsDesaturated() return self.desaturated or false end
+function Methods:SetTexCoord(...) self.texCoord = { ... } end
+
+-- animations: a group loops and plays; an Alpha animation keeps its values
+function Methods:CreateAnimationGroup(name)
+  local g = New("AnimationGroup", name, self)
+  g.anims = {}
+  return g
+end
+function Methods:SetLooping(how) self.looping = how end
+function Methods:Play() self.playing = true end
+function Methods:Stop() self.playing = false end
+function Methods:IsPlaying() return self.playing or false end
+function Methods:CreateAnimation(kind, name)
+  local a = New(kind, name, self)
+  self.anims[#self.anims + 1] = a
+  return a
+end
+function Methods:SetFromAlpha(a) self.fromAlpha = a end
+function Methods:SetToAlpha(a) self.toAlpha = a end
+function Methods:SetDuration(d) self.duration = d end
 
 -- scroll frames and backdrops
 function Methods:SetScrollChild(c) self.child = c; c.parent = self end
