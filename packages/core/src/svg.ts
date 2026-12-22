@@ -438,7 +438,7 @@ function drawScrollList(w: Widget, r: Rect): string {
   return s;
 }
 
-/** The sort arrows in a sorted Table heading (the game's arrow textures, as AH Broadcast's headings). */
+/** The sort arrows in a sorted Table heading (the game's arrow textures). */
 export const SORT_ARROW_UP = "|TInterface\\Buttons\\Arrow-Up-Up:12:12:0:-2|t";
 export const SORT_ARROW_DOWN = "|TInterface\\Buttons\\Arrow-Down-Up:12:12:0:2|t";
 

@@ -104,7 +104,7 @@ what you put in it is added to the game's window once that exists:
 - a **GameTab** adds a tab after the window's own tabs; its child Frame is
   its page, filling the window's content area. Choosing it hides the game's
   content; choosing a game tab brings it back. On the auction house it
-  shares LibAHTab with Auctionator and AH Broadcast when that's loaded;
+  shares LibAHTab with Auctionator and other addons when that's loaded;
 - any widget can anchor to the window or to one of its **regions**
   (`lastTab`, `content`, `closeButton`, `titleBar`, `below`).
 

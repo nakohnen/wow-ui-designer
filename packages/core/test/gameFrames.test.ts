@@ -126,7 +126,7 @@ describe("game frames in the model", () => {
 });
 
 describe("the anchor rules match the game", () => {
-  it("TOPLEFT plus RIGHT keeps the top and takes the height from the text (AH Broadcast's stats lines)", () => {
+  it("TOPLEFT plus RIGHT keeps the top and takes the height from the text", () => {
     const l = withWidgets({
       id: "line",
       type: "Text",
@@ -247,7 +247,7 @@ describe("generated Lua on the game's frames", () => {
     expect(r.lines).toContain("REOPEN panel=false browse=true sell=false mine=false buy=true title=Auction House");
   });
 
-  it("joins LibAHTab when it's there, as Auctionator's and AH Broadcast's tabs do", () => {
+  it("joins LibAHTab when it's there, as Auctionator's and other addons' tabs do", () => {
     const r = runLua(
       ahTab(),
       `

@@ -44,7 +44,7 @@ export const BACKDROP_TEMPLATE = "BackdropTemplate";
 export const TAB_ROW_HEIGHT = 24;
 /** The size of a resize grip (the game's own grip textures are 16x16). */
 export const GRIP_SIZE = 16;
-/** Where a ResizeGrip without anchors sits: this far in from its parent's bottom right (as AH Broadcast's). */
+/** Where a ResizeGrip without anchors sits: this far in from its parent's bottom right (as the game's own grips). */
 export const GRIP_INSET = 2;
 /** The width of a ScrollList's scroll bar. */
 export const SCROLLBAR_WIDTH = 10;
@@ -61,7 +61,7 @@ const p = (name: string, type: PropSpec["type"], def: unknown, description: stri
 
 const sampleRowsProp = (what: string) =>
   p("sampleRows", "rows", "fill", `In the editor only: how many sample rows are drawn. fill: as many as fit; a number: that many (0: empty, as SetData({}) shows it, with emptyText); samples: as many as ${what}.`);
-const barRoomProp = p("barRoom", "number", BAR_ROOM, "The room the scroll bar takes at the right: the rows end this far from the right edge (the bar, 10 wide, sits at the edge). AH Broadcast's lists leave 14, DreamTeam's 26.");
+const barRoomProp = p("barRoom", "number", BAR_ROOM, "The room the scroll bar takes at the right: the rows end this far from the right edge (the bar, 10 wide, sits at the edge). Lists commonly leave 14 to 26.");
 
 // properties every frame has
 const frameCommon: PropSpec[] = [
@@ -206,7 +206,7 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
       sampleRowsProp("items has (fill when it has none)"),
       p("emptyText", "string", "", "Shown over the rows when there are none (as a Table's); empty: nothing."),
       barRoomProp,
-      p("rowStyle", "enum", "text", "text: one text per row. item: an icon, the name in its quality's colour and a value at the right (AH Broadcast's price list).", ROW_STYLES),
+      p("rowStyle", "enum", "text", "text: one text per row. item: an icon, the name in its quality's colour and a value at the right (a price list).", ROW_STYLES),
       fontProp("GameFontHighlightSmall"),
       p("stripes", "boolean", true, "Every other row slightly lighter."),
       p("selectable", "boolean", true, "A clicked row stays marked."),
@@ -285,7 +285,7 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
     canHaveChildren: false,
     props: [
       p("columns", "columns", DEFAULT_COLUMNS, "The columns, left to right: key (a Lua identifier), title, width (0: share the rest), minWidth (with fit first), justify, kind (text, icon, money, item), sortable, sample (values for the editor's rows)."),
-      p("fit", "enum", "share", "How the columns fit the width. share: columns with a width keep it, the others share the rest. first: as AH Broadcast's tables: the first column takes what the others leave; when that's less than its minWidth (default half its width), every column shrinks alike (to 30% at most). Refits on resize.", ["share", "first"]),
+      p("fit", "enum", "share", "How the columns fit the width. share: columns with a width keep it, the others share the rest. first: the first column takes what the others leave; when that's less than its minWidth (default half its width), every column shrinks alike (to 30% at most). Refits on resize.", ["share", "first"]),
       sampleRowsProp("the longest column sample has"),
       barRoomProp,
       p("rowHeight", "number", 18, "Each row's height."),
@@ -430,7 +430,7 @@ export const CATALOG: Record<WidgetType, WidgetSpec> = {
   GameTab: {
     type: "GameTab",
     description:
-      "A tab added to a game frame's tab row, after the game's own tabs (the auction house's through LibAHTab when it's there, as Auctionator and AH Broadcast do; others the PanelTemplates way). " +
+      "A tab added to a game frame's tab row, after the game's own tabs (the auction house's through LibAHTab when it's there, as Auctionator and other addons do; others the PanelTemplates way). " +
       "Choosing it hides the frame's own content and shows the tab's panel: its child Frames (a Frame without anchors fills the frame's content region). Choosing a game tab again gives the content back. Its parent must be a GameFrame with a tab system.",
     defaultSize: { w: 90, h: 32 },
     canHaveChildren: true,

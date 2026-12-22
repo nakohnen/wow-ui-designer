@@ -13,7 +13,7 @@ export const COIN_ICONS = {
 export interface MoneyStyle {
   /** "letters" (default): 12g 34s 56c with coloured letters; "icons": the coin icons. */
   coins?: "letters" | "icons";
-  /** Leaves the small coins out (copper when there's gold, silver from 100 gold on), as AH Broadcast does. */
+  /** Leaves the small coins out (copper when there's gold, silver from 100 gold on). */
   short?: boolean;
 }
 

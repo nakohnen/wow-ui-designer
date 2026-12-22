@@ -351,7 +351,7 @@ end
 -- choosing one of the game's tabs again hides the panel and gives the
 -- content back. kind: how the frame switches its tabs:
 --   "displayMode" (the auction house): through LibAHTab when it's there (the
---   library Auctionator and AH Broadcast add their tabs with, so all share
+--   library Auctionator and other addons add their tabs with, so all share
 --   one row), else like it: SetDisplayMode({}) empties the frame, its own
 --   SetDisplayMode brings a game tab back;
 --   "panelTemplates": the tab joins the frame's tabs (PanelTemplates_SetNumTabs,

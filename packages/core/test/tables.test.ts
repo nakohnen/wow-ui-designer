@@ -33,7 +33,7 @@ function tableLayout(props: Record<string, unknown> = {}, scripts: Record<string
 }
 
 describe("money and items", () => {
-  it("formats copper as AH Broadcast does", () => {
+  it("formats copper as gold, silver and copper", () => {
     expect(formatMoney(1234567)).toBe("123|cffffd100g|r 45|cffc7c7cfs|r 67|cffeda55fc|r");
     expect(formatMoney(1234567, { short: true })).toBe("123|cffffd100g|r");
     expect(formatMoney(45607, { short: true })).toBe("4|cffffd100g|r 56|cffc7c7cfs|r");

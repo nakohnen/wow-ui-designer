@@ -82,21 +82,19 @@ also through a state; with what they hold), which are otherwise drawn faint (ren
   the Lua shows it after `SetData({})`: GameFontDisableSmall, 6 in from the
   rows' top left, as wide as the rows less 12, wrapping.
 - `barRoom` (default 12): the rows and headings end this far from the
-  right; the bar, 10 wide, sits at the edge. (AH Broadcast's trade lists
-  leave 14, DreamTeam's Table 26.)
-- Table `fit`: "share" (as before) or "first", AH Broadcast's
-  `TradeUI.Fit`: the first column takes what the others leave while that's
+  right; the bar, 10 wide, sits at the edge. (Addons' lists commonly leave
+  14 to 26.)
+- Table `fit`: "share" (as before) or "first": the first column takes what the others leave while that's
   at least its `minWidth` (default half its `width`); below that every
   column is `floor(own × scale)` with scale = max(0.3, inner / (others +
   minWidth)), the first's own being its minWidth. The generated Lua fits
-  the same way on every OnSizeChanged. (AH Broadcast's fit also keeps a gap
-  of 6 between columns and an icon before the first; here the cells' inset
-  of 4 does that.)
+  the same way on every OnSizeChanged. (The cells' inset of 4 keeps the
+  columns apart.)
 - **ScrollList** `rowStyle: "item"`: an icon, the name in its quality's
   colour, a value at the right (a number is copper, shown short). `items`
   samples: `"Name;quality;value;icon"`.
 - **Money** (a FontString, sized like a Text): `money` in copper, `coins`
-  letters (`12g 34s 56c`, the letters in the coin colours, as AH Broadcast)
+  letters (`12g 34s 56c`, the letters in the coin colours)
   or icons, `short` leaves the small coins out.
 - **Custom**: a plain frame; the editor draws a placeholder with its
   `label`; the generated code calls `h.<builder>(frame, f)` once the layout
@@ -182,8 +180,8 @@ height from the size or the text), only a centre places the size around
 it; no anchor centres the widget in its parent; a FontString without a
 width takes its text's width. Anchor cycles and anchors to unknown widgets
 are errors from `validate`. (Changed 21 Dec: before, a centre and an edge
-on one axis stretched the widget, which the game doesn't do; AH Broadcast's
-stats lines, TOPLEFT + RIGHT with no JustifyV, show at the top in game.)
+on one axis stretched the widget, which the game doesn't do: a text
+anchored TOPLEFT + RIGHT with no JustifyV shows at the top in game.)
 
 ## States
 
@@ -316,9 +314,9 @@ Package name `@wow-ui-designer/core`.
   OnAttached runs last. Nothing touches a game frame before it exists, and
   its scripts are only hooked (HookScript, hooksecurefunc). A ResizeGrip on
   a game frame clears "user placed" after a drag (the game keeps placing
-  the window, as AH Broadcast's AHResize does) and sets a kept size again
+  the window) and sets a kept size again
   on each OnShow. A GameTab on the auction house uses LibAHTab-1-0 when it's
-  loaded (shared with Auctionator and AH Broadcast), else does what it does
+  loaded (shared with Auctionator and other addons), else does what it does
   (SetDisplayMode({}) empties the window, a hook on SetDisplayMode brings
   the game's tabs back); on a panelTemplates window it joins the tab row
   (named `<Frame>Tab<n>`, in `.Tabs` when there is one,

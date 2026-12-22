@@ -76,7 +76,7 @@ ScrollList scrolls its rows (fill them in an \`OnRowUpdate\` handler).
   \`OnRowEnter\` (a tooltip; leaving hides it) and \`OnRowUpdate\` are the
   row scripts. The picture fills it with sample rows; a column's \`sample\`
   sets its values. The scroll bar sits beside the rows.
-- **ScrollList** with \`rowStyle: "item"\`: AH Broadcast's price list: icon,
+- **ScrollList** with \`rowStyle: "item"\`: a price list: icon,
   coloured name, value at the right. \`items\` like \`"Felcloth;3;12000"\`
   (name; quality 0-7; value in copper or a text; icon).
 - **Money**: a FontString showing copper (\`money\`) with the coin colours or
@@ -114,7 +114,7 @@ ScrollList scrolls its rows (fill them in an \`OnRowUpdate\` handler).
 - \`sampleRows\` (Table, ScrollList): how many sample rows the picture draws:
   "fill", a number (0 shows \`emptyText\`, as the game does after
   \`SetData({})\`), or "samples" (as many as the column samples). A Table's
-  \`fit: "first"\` fits columns as AH Broadcast's tables (the first column
+  \`fit: "first"\` fits columns the first column's way (it
   gives up width down to its \`minWidth\`, then all shrink alike), again on
   every resize; \`barRoom\` is the room the scroll bar takes at the right.
 - **States**: \`setLayout\` with \`states: [{ name, show, hide, props }]\` (and

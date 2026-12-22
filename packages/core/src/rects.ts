@@ -10,7 +10,7 @@
 //   size doesn't count. One edge fixed: that edge and the size place it; a
 //   centre fixed on the same axis is then ignored, as in the game (so
 //   TOPLEFT + RIGHT keeps the top where TOPLEFT puts it and takes the
-//   height from the size or the text; AH Broadcast's lines show it). Only
+//   height from the size or the text). Only
 //   the centre: the size around it.
 // - No anchors at all: centred in the parent. A Tabs widget's page (a child
 //   Frame) without anchors fills the area under the tab row; a GameTab's

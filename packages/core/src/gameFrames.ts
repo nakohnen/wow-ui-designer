@@ -113,8 +113,8 @@ export const GAME_FRAMES: Record<string, GameFrameSpec> = {
     regions: [
       close,
       title,
-      // where AH Broadcast puts its tab's panel
-      content(0, 40, 4, 27, "Its content area under the title (where AH Broadcast puts its tab's panel: TOP -40, LEFT, BOTTOMRIGHT -4, 27)."),
+      // where an addon's tab puts its panel
+      content(0, 40, 4, 27, "Its content area under the title (where an addon's tab puts its panel: TOP -40, LEFT, BOTTOMRIGHT -4, 27)."),
       below,
       lastTab,
     ],

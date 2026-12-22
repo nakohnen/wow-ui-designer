@@ -6,7 +6,7 @@
 // - the scroll bar sits at the right edge, beside the rows (SCROLLBAR_WIDTH
 //   wide); the rows and the headings end barRoom (default 12) from the right;
 // - fit share: fixed columns get their width, the others share the rest
-//   equally; fit first (AH Broadcast's TradeUI.Fit): the first column takes
+//   equally; fit first: the first column takes
 //   what the others leave, down to its minWidth (default half its width),
 //   then every column shrinks alike (to 30% at most), widths rounded down;
 // - a cell's text is inset 4 on both sides; an icon is min(rowHeight - 2, 16)
@@ -24,7 +24,7 @@ export interface ColumnPlace extends ColumnInfo {
   w: number;
 }
 
-/** The columns' widths for a row of `inner` width, the first one's way (AH Broadcast's TradeUI.Fit). */
+/** The columns' widths for a row of `inner` width, the first one's way. */
 function fitFirst(cols: ColumnInfo[], inner: number): number[] {
   if (!cols.length) return [];
   const own = (c: ColumnInfo) => (c.width > 0 ? c.width : c.minWidth);

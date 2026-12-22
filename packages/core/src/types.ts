@@ -103,8 +103,8 @@ export interface Widget {
 }
 
 /**
- * A named state of a layout: which widgets show (the AH Broadcast link
- * window's "nothing linked", "key sent", "key asked"), and props that differ.
+ * A named state of a layout: which widgets show (a link window's "nothing
+ * linked", "key sent", "key asked"), and props that differ.
  * A widget named in any state's `show` is shown only in the states that name
  * it (so states are mutually exclusive groups); `hide` hides widgets that
  * otherwise show; `props` overrides props (text, title, disabled, checked,
