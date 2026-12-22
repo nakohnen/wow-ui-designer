@@ -38,11 +38,30 @@ Generate Lua shows the generated files and can write them into your addon:
 
 ![The generated Lua](docs/screenshots/editor-generate-lua.png)
 
-The same drawing works without the editor. The renderer (or the MCP
-server, for an LLM) turns a layout into a picture, here
-`examples/deals.layout.json`:
+## Examples
 
-![A rendered layout](examples/out/Deals.png)
+Three layouts in `examples/`, drawn by the renderer (the same drawing the
+MCP server gives an LLM, no editor needed), with the Lua they generate in
+`examples/out/`. Each also comes as a picture with every widget's id on it
+(`*.ids.png`).
+
+**Settings** (`settings.layout.json`): a settings window with tabs, check
+boxes, a text box, a slider, a dropdown and buttons.
+[With ids](examples/out/Settings.ids.png)
+
+![The settings example](examples/out/Settings.png)
+
+**Deals** (`deals.layout.json`): a sortable Table of items with prices, a
+ScrollList, a Custom frame the addon draws a graph into, and Money.
+[With ids](examples/out/Deals.ids.png)
+
+![The deals example](examples/out/Deals.png)
+
+**AH tab** (`ah-tab.layout.json`): a tab added to the game's auction house,
+with a list, a button, a resize grip and a status line next to the tabs.
+[With ids](examples/out/AHTab.ids.png)
+
+![The auction house tab example](examples/out/AHTab.png)
 
 ## Layouts
 
